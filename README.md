@@ -9,7 +9,7 @@ Türk makam müziği öğrenen ud öğrencileri için tarayıcıda çalışan, k
 ## Özellikler
 
 - **Koma hassasiyetinde çalma** — İstanbul Teknik Üniversitesi SymbTr sembolik nota arşivinden bir eseri, Arel-Ezgi-Uzdilek sistemine göre 53 koma hassasiyetinde çalar (Karplus-Strong fiziksel modelleme sentezi).
-- **İnsan sesiyle solfej** — Her notanın solfej hecesini (Do, Re, Mi…) şarkı söylenmiş insan sesi örnekleriyle, notanın makam perdesinde (koma hassas) ud ile eş zamanlı seslendirir. Her hece için kendi perdesinde söylenmiş örnekler kullanıldığından kaydırma genelde 1 yarım sesin altında kalır ve ses doğal kalır.
+- **Türkçe insan sesiyle solfej** — Her notanın solfej hecesini (Do, Re, Mi…) Türkçe telaffuzla, notanın makam perdesinde (koma hassas), udun bir oktav altında ve ud ile eş zamanlı söyler. Heceler nöral TTS (Piper, Türkçe) ile üretilip TD-PSOLA ile şarkı notasına çevrilmiştir; her hece kendi perdesinde hazır olduğundan çalarken kaydırma genelde 1 yarım sesin altında kalır.
 - **Parmak-tel önerisi** — Ud klavyesinde her nota için hangi telin hangi parmakla basılacağını maliyet temelli bir algoritmayla önerir.
 - **Öğren modu** — Hocanın meşk usulünü taklit eder: bir ölçüyü üç kez tekrar eder, ardından bir sonraki ölçünün başını önizler.
 - **Ölçü bölme** — Eseri usul bilgisine göre anlamlı ölçülere böler; akış şeridinde ölçü sınırlarını gösterir.
@@ -28,7 +28,7 @@ Türk makam müziği öğrenen ud öğrencileri için tarayıcıda çalışan, k
 ## Teknik
 
 - Tek dosyalık (`index.html`), sunucusuz, bağımlılıksız bir web uygulaması (HTML + JavaScript + Web Audio API).
-- Ses üretimi: Web Audio API, Karplus-Strong sentezi; solfej sesleri gömülü insan sesi örnekleri (OGG Vorbis, base64; döngülü sürdürme) — yeniden üretmek için `ses/solfej_gom.js`.
+- Ses üretimi: Web Audio API, Karplus-Strong sentezi; solfej sesleri gömülü insan sesi örnekleri (OGG Vorbis, base64; döngülü sürdürme). Üretim hattı `ses/`: Piper TTS (ONNX, WebAssembly) → TD-PSOLA (`ses/psola.js`) → kalite seçimi → OGG → gömme (`ses/solfej_gom.js`).
 - Perde tespiti: YIN algoritması (de Cheveigné & Kawahara, 2002).
 - Veri: SymbTr sembolik nota arşivi (cp1254 kodlu `.txt`).
 
@@ -39,7 +39,7 @@ Karaosmanoğlu, M. K. (2012). *A Turkish makam music symbolic database for music
 
 ## Solfej sesleri
 
-Solfej heceleri [SolfeSinger](https://github.com/Frieve-A/solfesinger) (SolfeSinger 011) örneklerinden alınmıştır — Copyright (c) 2023 Frieve-A, MIT Lisansı. Örnekler kırpılmış, 24 kHz’e indirilmiş ve OGG Vorbis olarak `index.html`’e gömülmüştür.
+Solfej heceleri [Piper](https://github.com/rhasspy/piper) Türkçe **fettah** sesiyle üretilmiştir ([rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices), eğitim veri seti CC0 — NabuCasa voice-datasets). Ses modeli İngilizce *lessac* sesinden ince ayarla eğitilmiştir; Piper bu temel modeli araştırma kullanımıyla sınırlar — bu proje ticari olmayan bir bitirme tezidir. Üretilen heceler TD-PSOLA ile sabit perdeli, sürdürülebilir şarkı notalarına dönüştürülüp `index.html`’e gömülmüştür; model uygulamaya dahil değildir.
 
 ## Lisans
 
