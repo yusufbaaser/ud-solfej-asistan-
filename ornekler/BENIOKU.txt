@@ -10,6 +10,7 @@ Lisans: Creative Commons Atıf-GayriTicari-AynıLisanslaPaylaş 4.0
 (CC BY-NC-SA 4.0) — http://creativecommons.org/licenses/by-nc-sa/4.0/
 Bu dosyalar uygulamanın MIT lisansı kapsamında DEĞİLDİR.
 
-Uygulamada "Örnek eserler" düğmesi liste.json'daki eserleri yükler.
-Yeni eser eklemek için .txt dosyasını buraya koy ve adını liste.json'a ekle.
+Eserler index.html içine gömülüdür (gzip+base64), sayfa dosyadan açılsa da çalışır.
+Yeni eser eklemek için: .txt dosyasını buraya koy, adını liste.json'a ekle,
+sonra repo kökünde `node ornekler/gom.js` çalıştır.
 Kendi SymbTr klasörünü "Klasör seç" ile de yükleyebilirsin.
