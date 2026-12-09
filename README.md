@@ -9,7 +9,7 @@ Türk makam müziği öğrenen ud öğrencileri için tarayıcıda çalışan, k
 ## Özellikler
 
 - **Koma hassasiyetinde çalma** — İstanbul Teknik Üniversitesi SymbTr sembolik nota arşivinden bir eseri, Arel-Ezgi-Uzdilek sistemine göre 53 koma hassasiyetinde çalar (Karplus-Strong fiziksel modelleme sentezi).
-- **İnsan sesiyle solfej** — Her notanın solfej hecesini (Do, Re, Mi…) gerçek telaffuzla, notanın perdesine uyumlu olarak seslendirir.
+- **İnsan sesiyle solfej** — Her notanın solfej hecesini (Do, Re, Mi…) şarkı söylenmiş insan sesi örnekleriyle, notanın makam perdesinde (koma hassas) ud ile eş zamanlı seslendirir. Her hece için kendi perdesinde söylenmiş örnekler kullanıldığından kaydırma genelde 1 yarım sesin altında kalır ve ses doğal kalır.
 - **Parmak-tel önerisi** — Ud klavyesinde her nota için hangi telin hangi parmakla basılacağını maliyet temelli bir algoritmayla önerir.
 - **Öğren modu** — Hocanın meşk usulünü taklit eder: bir ölçüyü üç kez tekrar eder, ardından bir sonraki ölçünün başını önizler.
 - **Ölçü bölme** — Eseri usul bilgisine göre anlamlı ölçülere böler; akış şeridinde ölçü sınırlarını gösterir.
@@ -19,7 +19,7 @@ Türk makam müziği öğrenen ud öğrencileri için tarayıcıda çalışan, k
 ## Kullanım
 
 1. Uygulamayı tarayıcıda aç (canlı demo linki ya da `index.html`).
-2. Soldaki panelden bir SymbTr `.txt` eser dosyası yükle (`ornekler/` klasöründeki örnekleri kullanabilirsin).
+2. Soldaki panelde **Örnek eserler** ile uygulamaya gömülü 6 eseri aç ya da kendi SymbTr `.txt` dosyalarını yükle.
 3. Çalma, Öğren modu, solfej sesi ve BPM seçeneklerini dene.
 4. Mikrofonla değerlendirme için: Öğren modunda bir ölçü seç, tempoyu belirle, **🔴 Kaydet ve değerlendir** ile çal.
 
@@ -28,14 +28,18 @@ Türk makam müziği öğrenen ud öğrencileri için tarayıcıda çalışan, k
 ## Teknik
 
 - Tek dosyalık (`index.html`), sunucusuz, bağımlılıksız bir web uygulaması (HTML + JavaScript + Web Audio API).
-- Ses üretimi: Web Audio API, Karplus-Strong sentezi; solfej sesleri gömülü (base64 OGG).
+- Ses üretimi: Web Audio API, Karplus-Strong sentezi; solfej sesleri gömülü insan sesi örnekleri (OGG Vorbis, base64; döngülü sürdürme) — yeniden üretmek için `ses/solfej_gom.js`.
 - Perde tespiti: YIN algoritması (de Cheveigné & Kawahara, 2002).
 - Veri: SymbTr sembolik nota arşivi (cp1254 kodlu `.txt`).
 
 ## Veri kaynağı
 
-SymbTr veri seti CC BY-NC-SA 4.0 lisansıyla yayımlanmaktadır:
+SymbTr veri seti CC BY-NC-SA 4.0 lisansıyla yayımlanmaktadır (uygulamaya gömülü 6 örnek eser bu lisans altındadır, MIT kapsamında değildir; bkz. `ornekler/BENIOKU.txt`):
 Karaosmanoğlu, M. K. (2012). *A Turkish makam music symbolic database for music information retrieval: SymbTr.* ISMIR.
+
+## Solfej sesleri
+
+Solfej heceleri [SolfeSinger](https://github.com/Frieve-A/solfesinger) (SolfeSinger 011) örneklerinden alınmıştır — Copyright (c) 2023 Frieve-A, MIT Lisansı. Örnekler kırpılmış, 24 kHz’e indirilmiş ve OGG Vorbis olarak `index.html`’e gömülmüştür.
 
 ## Lisans
 
