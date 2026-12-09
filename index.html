@@ -229,8 +229,9 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     <div class="row" style="margin-bottom:10px">
       <label class="btn">Klasör seç<input id="dirIn" type="file" webkitdirectory multiple></label>
       <label class="btn">Dosya seç<input id="fileIn" type="file" accept=".txt" multiple></label>
+      <button id="ornekBtn" type="button" title="Uygulamayla gelen 6 örnek SymbTr eserini yükler (Hicaz, Rast, Uşşak, Nihavend, Segâh).">Örnek eserler</button>
     </div>
-    <p class="muted" id="count" style="margin:0 0 8px;font-size:13px">veri\txt\txt_v3 klasörünü seç.</p>
+    <p class="muted" id="count" style="margin:0 0 8px;font-size:13px">veri\txt\txt_v3 klasörünü seç ya da "Örnek eserler"e bas.</p>
     <select id="mkSel"><option value="">Tüm makamlar</option></select>
     <select id="fmSel"><option value="">Tüm formlar</option></select>
     <input id="q" type="search" placeholder="Eser ya da besteci ara…">
@@ -251,8 +252,8 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
       <label><input id="showCm" type="checkbox"> Ölçü (cm) göster</label>
       <button id="neck3d-toggle" class="on">Ud görünümü</button>
       <label>Ses <select id="sndSel"><option value="ud">Telli saz (ud benzeri)</option><option value="basit">Basit sentez</option></select></label>
-      <label title="Notaları insan sesiyle solfej olarak okur. Ud sesi ezgiyi çalarken insan sesi nota adını (Do, Re, Mi…) söyler; işaret ve oktav okunmaz, hocanın solfej söylemesi gibi.">Solfej sesi <select id="solfejSesSel"><option value="kapali">Kapalı</option><option value="nota">Açık (nota adı)</option></select></label>
-      <button id="solfejTest" type="button" title="Solfej sesini sınamak için Do-Re-Mi-Fa-Sol-La-Si'yi tek tek çalar (eser yüklemeden).">♪ Dene</button>
+      <label title="Notaları insan sesiyle solfej olarak okur. Ud sesi ezgiyi çalarken insan sesi nota adını (Do, Re, Mi…) söyler; işaret ve oktav okunmaz, hocanın solfej söylemesi gibi.">Solfej sesi <select id="solfejSesSel"><option value="kapali">Kapalı</option><option value="nota">Açık — sentez ses</option><option value="kayit">Açık — kayıtlı ses (eski)</option></select></label>
+      <button id="solfejTest" type="button" title="Seçili eserin ilk ölçülerini ud + solfej ile çalar. Eser seçili değilse Do-Re-Mi-Fa-Sol-La-Si dizisini söyler.">♪ Solfeji dene</button>
     </div>
     <div id="dizChips" class="row" style="margin-top:8px"></div>
     <div id="bigSolfej">
@@ -387,6 +388,22 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   }
   $('dirIn').onchange = e => addFiles(e.target.files);
   $('fileIn').onchange = e => addFiles(e.target.files);
+  // Uygulamayla gelen örnek eserler (ornekler/liste.json). Sayfa internetten (http/https) açılınca
+  // liste kendiliğinden dolar; düğme ayrıca ilk eseri seçer. file:// ile tarayıcı fetch'e izin vermez.
+  async function ornekleriYukle(sec){
+    try{
+      const liste = await (await fetch('ornekler/liste.json')).json();
+      const fl = await Promise.all(liste.map(async ad =>
+        new File([await (await fetch('ornekler/' + encodeURIComponent(ad))).blob()], ad)));
+      if (!sec && files.length) return;      // kullanıcı bu arada kendi klasörünü yüklediyse ezme
+      addFiles(fl);
+      if (sec && files.length) loadPiece(files[0]);
+    }catch(e){
+      if (sec) $('count').textContent = 'Örnek eserler yüklenemedi: sayfayı internetten (GitHub Pages) aç; dosyadan (file://) açınca tarayıcı izin vermez.';
+    }
+  }
+  $('ornekBtn').onclick = () => ornekleriYukle(true);
+  if (/^https?:$/.test(location.protocol)) ornekleriYukle(false);
   $('mkSel').onchange = $('fmSel').onchange = $('q').oninput = renderList;
   $('list').onclick = e => { const d = e.target.closest('[data-i]'); if (d) loadPiece(files[+d.dataset.i]); };
 
@@ -1171,6 +1188,124 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     while (rate < SOLFEJ_BANT[0]) rate *= 2;   // uç pes nota → bir oktav yukarıda söyle
     return rate;
   }
+  // --- Formant sentezi: solfej hecesini notanın TAM frekansında sıfırdan üretir ---
+  // Kaynak-filtre modeli: ses telleri = notanın frekansında harmonikçe zengin dalga (perde
+  // matematiksel olarak tam), ağız = ünlünün 3 formant süzgeci (sabit; perdeyle kaymaz →
+  // cıyak/boğuk ses olmaz). Ünsüzler: d (kapanma + patlama), r (dil vuruşu), m/l (genizden
+  // mırıltı), f/s (sürtünme gürültüsü).
+  const HECE_SES = {
+    Do:{u:'d', v:'o'}, Re:{u:'r', v:'e'}, Mi:{u:'m', v:'i'}, Fa:{u:'f', v:'a'},
+    Sol:{u:'s', v:'o', son:'l'}, La:{u:'l', v:'a'}, Si:{u:'s', v:'i'}
+  };
+  // [merkez Hz, bant genişliği Hz, kazanç] × 3 — tiz (kadın/çocuk) şarkı sesi formantları
+  const UNLU_FORMANT = {
+    a:[[800, 90, 1], [1250, 110, 0.55], [2650, 160, 0.22]],
+    e:[[480, 70, 1], [1950, 110, 0.45], [2700, 160, 0.22]],
+    i:[[320, 60, 1], [2450, 120, 0.40], [3100, 180, 0.22]],
+    o:[[480, 70, 1], [ 850,  90, 0.60], [2700, 160, 0.12]]
+  };
+  let sentezDalga = null, sentezGurultu = null;
+  function sentezHazirla(){
+    if (sentezDalga) return;
+    // Gırtlak darbesine benzer kaynak: harmonik genliği 1/n^1.2 (doğal ses eğimi)
+    const N = 48, re = new Float32Array(N + 1), im = new Float32Array(N + 1);
+    for (let n = 1; n <= N; n++) im[n] = 1 / Math.pow(n, 1.2);
+    sentezDalga = ctx.createPeriodicWave(re, im);
+    const len = ctx.sampleRate, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    sentezGurultu = b;
+  }
+  // Hedef ses düzeyi (RMS). Formantlar sabit, perde değişken olduğundan bir harmonik formant
+  // tepesine denk gelince ses 4 kata kadar yükselebilir; her nota için ünlü yolunun kararlı RMS'i
+  // analitik hesaplanır (harmonik × bandpass yanıtı) ve kazanç buna göre ayarlanır → eşit düzey.
+  const SENTEZ_RMS = 0.2;
+  function sentezSeviye(v, f){
+    let e = 0;
+    for (let n = 1; n * f < 8000; n++){
+      const w = n * f; let a = 0;
+      UNLU_FORMANT[v].forEach(([F, B, K], j) => {
+        const Fc = j === 0 ? Math.max(F, f * 1.08) : F, x = (Fc / B) * (w / Fc - Fc / w);
+        a += K * 6 / Math.sqrt(1 + x * x);
+      });
+      e += Math.pow(a / Math.pow(n, 1.2), 2) / 2;
+    }
+    return Math.sqrt(e) || 1;
+  }
+  function sentezSolfej(hece, f, t0, dur, dest){
+    const sp = HECE_SES[hece]; if (!sp) return;
+    sentezHazirla();
+    while (f > 700) f /= 2;                     // insan sesi aralığına oktavla taşı (perde sınıfı aynı)
+    while (f < 130) f *= 2;
+    const D = Math.max(0.14, dur * 0.95), end = t0 + D;
+    const c = Math.min(0.075, D * 0.3);          // ünsüz süresi
+    const out = ctx.createGain(); out.gain.value = SENTEZ_RMS / sentezSeviye(sp.v, f); out.connect(dest);
+    // Ses kaynağı + hafif vibrato (notanın ortasından itibaren, ±%0.5)
+    const osc = ctx.createOscillator(); osc.setPeriodicWave(sentezDalga); osc.frequency.value = f;
+    const lfo = ctx.createOscillator(), lfoG = ctx.createGain();
+    lfo.frequency.value = 5.3; lfoG.gain.setValueAtTime(0, t0);
+    lfoG.gain.setValueAtTime(0, t0 + Math.min(0.25, D * 0.4));
+    lfoG.gain.linearRampToValueAtTime(f * 0.005, t0 + Math.min(0.5, D * 0.8));
+    lfo.connect(lfoG).connect(osc.frequency);
+    // Ünlü yolu: 3 paralel formant süzgeci. F1, perde F1'in üstündeyse perdeye çekilir
+    // (şarkıcıların tiz notada yaptığı "formant ayarı"; aksi hâlde temel ses kısılır).
+    const vEnv = ctx.createGain(); vEnv.gain.value = 0; vEnv.connect(out);
+    UNLU_FORMANT[sp.v].forEach(([F, B, K], j) => {
+      const bp = ctx.createBiquadFilter(), k = ctx.createGain();
+      const Fc = j === 0 ? Math.max(F, f * 1.08) : F;
+      bp.type = 'bandpass'; bp.frequency.value = Fc; bp.Q.value = Fc / B;
+      k.gain.value = K * 6; osc.connect(bp).connect(k).connect(vEnv);
+    });
+    // Genizden/yan ses yolu (m, l, d'nin kapanma mırıltısı): alçak geçiren
+    const nEnv = ctx.createGain(); nEnv.gain.value = 0; nEnv.connect(out);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.value = sp.u === 'l' ? 500 : 320; lp.Q.value = 2;
+    osc.connect(lp).connect(nEnv);
+    // Sürtünme/patlama gürültüsü yolu (f, s, d)
+    const nz = ctx.createBufferSource(); nz.buffer = sentezGurultu; nz.loop = true;
+    const nzF = ctx.createBiquadFilter(), zEnv = ctx.createGain(); zEnv.gain.value = 0;
+    nz.connect(nzF).connect(zEnv).connect(out);
+    const V = vEnv.gain, N = nEnv.gain, Z = zEnv.gain;
+    let vBas = t0;                               // ünlünün başladığı an
+    switch (sp.u){
+      case 'd':                                  // kısa kapanma mırıltısı + patlama
+        N.setValueAtTime(0, t0); N.linearRampToValueAtTime(0.5, t0 + 0.01);
+        N.setValueAtTime(0.5, t0 + c * 0.6); N.linearRampToValueAtTime(0, t0 + c * 0.75);
+        nzF.type = 'bandpass'; nzF.frequency.value = 3500; nzF.Q.value = 1.2;
+        Z.setValueAtTime(0, t0 + c * 0.6); Z.linearRampToValueAtTime(0.8, t0 + c * 0.65);
+        Z.linearRampToValueAtTime(0, t0 + c * 0.85);
+        vBas = t0 + c * 0.7; break;
+      case 'r':                                  // dil vuruşu: kısa ünlü, ani kısılma, ünlü
+        V.setValueAtTime(0, t0); V.linearRampToValueAtTime(0.5, t0 + 0.015);
+        V.linearRampToValueAtTime(0.08, t0 + 0.03); V.setValueAtTime(0.08, t0 + 0.045);
+        vBas = t0 + 0.045; break;
+      case 'm': case 'l':                        // genizden mırıltı → ünlüye geçiş
+        N.setValueAtTime(0, t0); N.linearRampToValueAtTime(1, t0 + 0.012);
+        N.setValueAtTime(1, t0 + c); N.linearRampToValueAtTime(0, t0 + c + 0.03);
+        vBas = t0 + c; break;
+      case 'f': case 's': {                      // sürtünme gürültüsü → ünlü
+        nzF.type = 'highpass'; nzF.frequency.value = sp.u === 's' ? 4200 : 1400; nzF.Q.value = 0.7;
+        const zk = sp.u === 's' ? 0.9 : 0.5;
+        Z.setValueAtTime(0, t0); Z.linearRampToValueAtTime(zk, t0 + 0.015);
+        Z.setValueAtTime(zk, t0 + c); Z.linearRampToValueAtTime(0, t0 + c + 0.025);
+        vBas = t0 + c * 0.9; break;
+      }
+    }
+    if (sp.u !== 'r'){ V.setValueAtTime(0, vBas); }
+    V.linearRampToValueAtTime(1, vBas + 0.03);
+    // Bitiş: "Sol"un sonundaki l (ünlüden mırıltıya geçiş), sonra herkes söner
+    const rel = Math.min(0.06, D * 0.25);
+    if (sp.son === 'l' && D > 0.25){
+      const ls = end - rel - 0.07;
+      V.setValueAtTime(1, ls); V.linearRampToValueAtTime(0, ls + 0.04);
+      N.setValueAtTime(0, ls); N.linearRampToValueAtTime(0.8, ls + 0.04);
+      N.setValueAtTime(0.8, end - rel); N.linearRampToValueAtTime(0, end);
+    } else {
+      V.setValueAtTime(1, end - rel); V.linearRampToValueAtTime(0, end);
+    }
+    osc.start(t0); lfo.start(t0); nz.start(t0);
+    osc.stop(end + 0.05); lfo.stop(end + 0.05); nz.stop(end + 0.05);
+    solfejNodes.push(osc, lfo, nz);
+  }
   // Çalan solfej ses kaynakları (durdurmak için saklanır)
   let solfejNodes = [];
   function stopSolfej(){ solfejNodes.forEach(nd => { try{ nd.stop(); }catch(e){} }); solfejNodes = []; }
@@ -1180,11 +1315,13 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     if (!force && !solfejAcik()) return;
     const hece = force ? notaSolfej(n.name) : solfejHece(n);
     if (!hece) return;
+    const f = (n.freq != null) ? n.freq : freqOf(n);
+    const mod = $('solfejSesSel').value;
+    if (mod !== 'kayit') return sentezSolfej(hece, f, t0, dur, dest);   // varsayılan: formant sentezi
+    // --- Eski yöntem: kayıtlı espeak örneğini playbackRate ile transpoze et ---
     const buf = solfejBuf[hece];
     if (!buf){ loadSolfejSamples(); return; }   // örnek henüz çözülmediyse bu notayı atla
     const src = ctx.createBufferSource(); src.buffer = buf;
-    // --- Perde uyumu: örneği notanın frekansına transpoze et ---
-    const f = (n.freq != null) ? n.freq : freqOf(n);
     const rate = solfejRate(hece, f);
     src.playbackRate.value = rate;
     // playbackRate formantları da kaydırır: tizde parlaklığı kıs ("cıyak"), pesde aç ("boğuk").
@@ -1204,10 +1341,23 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     src.start(t0); src.stop(t0 + Math.min(sdur, dur) + 0.06);
     solfejNodes.push(src);
   }
-  // Solfej sesini sına: 7 heceyi (Do-Re-Mi-Fa-Sol-La-Si) eser yüklemeden tek tek çalar.
+  // Solfej sesini sına: seçili eserin ilk ~8 saniyesini (en çok 2 ölçü) ud + solfej ile, eserin
+  // kendi perdeleri ve seçili BPM ile çalar. Eser yoksa 7 heceyi (Do-Re-Mi-Fa-Sol-La-Si) söyler.
   function testSolfej(){
     ensureCtx();
-    stopSolfej();
+    stop();
+    if (notes.length){
+      const sp = speed(), t0 = ctx.currentTime + 0.12, bas = notes[0].t;
+      const sonIdx = measures.length > 2 ? measures[2] : notes.length;   // ilk 2 ölçü (nota indeksi)
+      for (let i = 0; i < sonIdx; i++){
+        const n = notes[i], t = (n.t - bas) / sp;
+        if (t >= 8) break;
+        if (n.rest) continue;
+        tone(freqOf(n), t0 + t, n.dur / sp, ctx.destination);
+        singSolfej(n, t0 + t, n.dur / sp, ctx.destination, true);
+      }
+      return;
+    }
     const seq = [['Do',262],['Re',294],['Mi',330],['Fa',349],['Sol',392],['La',440],['Si',494]];
     let t = ctx.currentTime + 0.12;
     seq.forEach(([h, fr]) => {

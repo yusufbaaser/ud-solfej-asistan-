@@ -1,2 +1,15 @@
-Örnek SymbTr eser dosyalarını (.txt) bu klasöre koyabilirsin.
-Uygulamada soldaki panelden bu dosyalar yüklenir.
+Örnek SymbTr eserleri
+=====================
+
+Bu klasördeki .txt eserler SymbTr veri setinden alınmıştır:
+  https://github.com/MTG/SymbTr
+  Karaosmanoğlu, M. K. (2012). A Turkish makam music symbolic database
+  for music information retrieval: SymbTr. ISMIR 2012.
+
+Lisans: Creative Commons Atıf-GayriTicari-AynıLisanslaPaylaş 4.0
+(CC BY-NC-SA 4.0) — http://creativecommons.org/licenses/by-nc-sa/4.0/
+Bu dosyalar uygulamanın MIT lisansı kapsamında DEĞİLDİR.
+
+Uygulamada "Örnek eserler" düğmesi liste.json'daki eserleri yükler.
+Yeni eser eklemek için .txt dosyasını buraya koy ve adını liste.json'a ekle.
+Kendi SymbTr klasörünü "Klasör seç" ile de yükleyebilirsin.
