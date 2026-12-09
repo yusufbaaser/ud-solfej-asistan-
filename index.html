@@ -1201,20 +1201,25 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     Do:{u:'d', v:'o'}, Re:{u:'r', v:'e'}, Mi:{u:'m', v:'i'}, Fa:{u:'f', v:'a'},
     Sol:{u:'s', v:'o', son:'l'}, La:{u:'l', v:'a'}, Si:{u:'s', v:'i'}
   };
-  // [merkez Hz, bant genişliği Hz, kazanç] × 3 — tiz (kadın/çocuk) şarkı sesi formantları
+  // [merkez Hz, bant genişliği Hz, kazanç] × 3 — erkek sesi formantları (Peterson-Barney ortalamaları)
   const UNLU_FORMANT = {
-    a:[[800, 90, 1], [1250, 110, 0.55], [2650, 160, 0.22]],
-    e:[[480, 70, 1], [1950, 110, 0.45], [2700, 160, 0.22]],
-    i:[[320, 60, 1], [2450, 120, 0.40], [3100, 180, 0.22]],
-    o:[[480, 70, 1], [ 850,  90, 0.60], [2700, 160, 0.12]]
+    a:[[730, 90, 1], [1090, 110, 0.60], [2440, 140, 0.25]],
+    e:[[530, 70, 1], [1840, 110, 0.50], [2480, 140, 0.25]],
+    i:[[300, 60, 1], [2250, 120, 0.45], [3000, 170, 0.25]],
+    o:[[570, 80, 1], [ 840,  90, 0.65], [2410, 140, 0.15]]
   };
+  // Solfejin söylendiği perde aralığı (Hz): erkek sesi. Ud notası (300-700 Hz) bu aralığa oktavla
+  // indirilir → perde sınıfı birebir aynı kalır. Bu aralıkta harmonikler sık olduğundan ünlüler
+  // anlaşılır olur (tiz perdede o/e/i/a ayırt edilemez) ve ses uddan net ayrışır.
+  const SENTEZ_ARALIK = [125, 250];
   let sentezDalga = null, sentezGurultu = null;
   function sentezHazirla(){
     if (sentezDalga) return;
     // Gırtlak darbesine benzer kaynak: harmonik genliği 1/n^1.2 (doğal ses eğimi)
     const N = 48, re = new Float32Array(N + 1), im = new Float32Array(N + 1);
     for (let n = 1; n <= N; n++) im[n] = 1 / Math.pow(n, 1.2);
-    sentezDalga = ctx.createPeriodicWave(re, im);
+    // Normalleştirme kapalı: genlikler tam bu değerler → sentezSeviye() hesabı birebir geçerli
+    sentezDalga = ctx.createPeriodicWave(re, im, { disableNormalization: true });
     const len = ctx.sampleRate, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     sentezGurultu = b;
@@ -1222,7 +1227,29 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   // Hedef ses düzeyi (RMS). Formantlar sabit, perde değişken olduğundan bir harmonik formant
   // tepesine denk gelince ses 4 kata kadar yükselebilir; her nota için ünlü yolunun kararlı RMS'i
   // analitik hesaplanır (harmonik × bandpass yanıtı) ve kazanç buna göre ayarlanır → eşit düzey.
-  const SENTEZ_RMS = 0.2;
+  const SENTEZ_RMS = 0.12, MIRILTI_RMS = 0.08, GURULTU_RMS = 0.05;
+  // Tüm solfej sesleri, çıkışa (dest) bağlanmadan önce ortak bir sınırlayıcıdan geçer: ud ile
+  // toplandığında tepe değer taşıp "cızırtı" (kırpılma) yapmasın.
+  const solfejBus = new WeakMap();
+  function solfejCikis(dest){
+    let b = solfejBus.get(dest);
+    if (!b){
+      b = ctx.createDynamicsCompressor();
+      b.threshold.value = -14; b.knee.value = 6; b.ratio.value = 12;
+      b.attack.value = 0.003; b.release.value = 0.15;
+      b.connect(dest); solfejBus.set(dest, b);
+    }
+    return b;
+  }
+  // Mırıltı yolunun (alçak geçiren, Q=2) kararlı RMS'i — ünlü yoluyla aynı yöntem.
+  function miriltiSeviye(f, fc){
+    let e = 0;
+    for (let n = 1; n * f < 4000; n++){
+      const r = n * f / fc, h = 1 / Math.sqrt(Math.pow(1 - r * r, 2) + Math.pow(r / 2, 2));
+      e += Math.pow(h / Math.pow(n, 1.2), 2) / 2;
+    }
+    return Math.sqrt(e) || 1;
+  }
   function sentezSeviye(v, f){
     let e = 0;
     for (let n = 1; n * f < 8000; n++){
@@ -1238,11 +1265,16 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   function sentezSolfej(hece, f, t0, dur, dest){
     const sp = HECE_SES[hece]; if (!sp) return;
     sentezHazirla();
-    while (f > 700) f /= 2;                     // insan sesi aralığına oktavla taşı (perde sınıfı aynı)
-    while (f < 130) f *= 2;
-    const D = Math.max(0.14, dur * 0.95), end = t0 + D;
-    const c = Math.min(0.075, D * 0.3);          // ünsüz süresi
-    const out = ctx.createGain(); out.gain.value = SENTEZ_RMS / sentezSeviye(sp.v, f); out.connect(dest);
+    while (f >= SENTEZ_ARALIK[1]) f /= 2;       // erkek sesi aralığına oktavla taşı (perde sınıfı aynı)
+    while (f < SENTEZ_ARALIK[0]) f *= 2;
+    const D = Math.max(0.16, dur * 0.95), end = t0 + D;
+    const c = Math.min(0.09, D * 0.35);          // ünsüz süresi
+    // Her yolun kendi kazancı var (hepsi ayrı normalize) → hiçbiri diğerini bastırıp taşmaz
+    const bus = solfejCikis(dest);
+    const out = ctx.createGain(); out.gain.value = SENTEZ_RMS / sentezSeviye(sp.v, f); out.connect(bus);
+    const lpF = sp.u === 'l' ? 500 : 320;
+    const outN = ctx.createGain(); outN.gain.value = MIRILTI_RMS / miriltiSeviye(f, lpF); outN.connect(bus);
+    const outZ = ctx.createGain(); outZ.gain.value = GURULTU_RMS / 0.35; outZ.connect(bus);   // süzülmüş beyaz gürültü RMS ≈ 0.35
     // Ses kaynağı + hafif vibrato (notanın ortasından itibaren, ±%0.5)
     const osc = ctx.createOscillator(); osc.setPeriodicWave(sentezDalga); osc.frequency.value = f;
     const lfo = ctx.createOscillator(), lfoG = ctx.createGain();
@@ -1260,14 +1292,14 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
       k.gain.value = K * 6; osc.connect(bp).connect(k).connect(vEnv);
     });
     // Genizden/yan ses yolu (m, l, d'nin kapanma mırıltısı): alçak geçiren
-    const nEnv = ctx.createGain(); nEnv.gain.value = 0; nEnv.connect(out);
+    const nEnv = ctx.createGain(); nEnv.gain.value = 0; nEnv.connect(outN);
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
-    lp.frequency.value = sp.u === 'l' ? 500 : 320; lp.Q.value = 2;
+    lp.frequency.value = lpF; lp.Q.value = 2;
     osc.connect(lp).connect(nEnv);
     // Sürtünme/patlama gürültüsü yolu (f, s, d)
     const nz = ctx.createBufferSource(); nz.buffer = sentezGurultu; nz.loop = true;
     const nzF = ctx.createBiquadFilter(), zEnv = ctx.createGain(); zEnv.gain.value = 0;
-    nz.connect(nzF).connect(zEnv).connect(out);
+    nz.connect(nzF).connect(zEnv).connect(outZ);
     const V = vEnv.gain, N = nEnv.gain, Z = zEnv.gain;
     let vBas = t0;                               // ünlünün başladığı an
     switch (sp.u){
