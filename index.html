@@ -1201,13 +1201,42 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     Do:{u:'d', v:'o'}, Re:{u:'r', v:'e'}, Mi:{u:'m', v:'i'}, Fa:{u:'f', v:'a'},
     Sol:{u:'s', v:'o', son:'l'}, La:{u:'l', v:'a'}, Si:{u:'s', v:'i'}
   };
-  // [merkez Hz, bant genişliği Hz, kazanç] × 3 — erkek sesi formantları (Peterson-Barney ortalamaları)
+  // [merkez Hz, bant genişliği Hz, yükseltme dB] × 4 — erkek sesi formantları (Peterson-Barney
+  // ortalamaları + F4). SERİ (cascade, Klatt usulü) peaking süzgeçlerle uygulanır: tayfın tamamı
+  // korunur, yalnızca formant bölgeleri yükselir. (Paralel dar bant süzgeçler formantlar arasını
+  // sildiği için "burnu tıkalı" ses veriyordu.)
   const UNLU_FORMANT = {
-    a:[[730, 90, 1], [1090, 110, 0.60], [2440, 140, 0.25]],
-    e:[[530, 70, 1], [1840, 110, 0.50], [2480, 140, 0.25]],
-    i:[[300, 60, 1], [2250, 120, 0.45], [3000, 170, 0.25]],
-    o:[[570, 80, 1], [ 840,  90, 0.65], [2410, 140, 0.15]]
+    a:[[730, 90, 14], [1090, 110, 12], [2440, 140, 12], [3400, 250, 8]],
+    e:[[530, 70, 14], [1840, 110, 14], [2480, 140, 12], [3500, 250, 8]],
+    i:[[300, 60, 12], [2250, 120, 15], [3000, 170, 14], [3700, 250, 8]],
+    o:[[570, 80, 14], [ 840,  90, 13], [2410, 140,  9], [3400, 250, 6]]
   };
+  const SARKICI_FORMANT = [2900, 900, 6];   // şarkı sesine parlaklık/netlik veren ortak tepe
+  const NEFES = 0.05;                        // kaynağa karışan nefes (aspirasyon) gürültüsü oranı
+  // Web Audio BiquadFilter'ın (spesifikasyondaki formüllerle) w (Hz) frekansındaki genlik yanıtı
+  function bqMag(type, F, Q, G, w){
+    const sr = ctx.sampleRate, w0 = 2 * Math.PI * F / sr, cw = Math.cos(w0), sw = Math.sin(w0);
+    let b0, b1, b2, a0, a1, a2;
+    if (type === 'peaking'){
+      const A = Math.pow(10, G / 40), al = sw / (2 * Q);
+      b0 = 1 + al * A; b1 = -2 * cw; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * cw; a2 = 1 - al / A;
+    } else {                                  // lowpass / highpass: Q dB cinsinden
+      const al = sw / (2 * Math.pow(10, Q / 20));
+      a0 = 1 + al; a1 = -2 * cw; a2 = 1 - al;
+      if (type === 'lowpass'){ b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = b0; }
+      else { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = b0; }
+    }
+    const t = 2 * Math.PI * w / sr, c1 = Math.cos(t), s1 = Math.sin(t), c2 = Math.cos(2 * t), s2 = Math.sin(2 * t);
+    const nr = b0 + b1 * c1 + b2 * c2, ni = -(b1 * s1 + b2 * s2), dr = a0 + a1 * c1 + a2 * c2, di = -(a1 * s1 + a2 * s2);
+    return Math.sqrt((nr * nr + ni * ni) / (dr * dr + di * di));
+  }
+  // Ünlü yolundaki süzgeç zinciri: [tip, F, Q, G]
+  function unluZincir(v){
+    const z = [['highpass', 90, 0, 0]];
+    UNLU_FORMANT[v].forEach(([F, B, G]) => z.push(['peaking', F, F / B, G]));
+    const [sF, sB, sG] = SARKICI_FORMANT; z.push(['peaking', sF, sF / sB, sG]);
+    return z;
+  }
   // Solfejin söylendiği perde aralığı (Hz): erkek sesi. Ud notası (300-700 Hz) bu aralığa oktavla
   // indirilir → perde sınıfı birebir aynı kalır. Bu aralıkta harmonikler sık olduğundan ünlüler
   // anlaşılır olur (tiz perdede o/e/i/a ayırt edilemez) ve ses uddan net ayrışır.
@@ -1215,9 +1244,9 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   let sentezDalga = null, sentezGurultu = null;
   function sentezHazirla(){
     if (sentezDalga) return;
-    // Gırtlak darbesine benzer kaynak: harmonik genliği 1/n^1.2 (doğal ses eğimi)
+    // Gırtlak darbesine benzer kaynak: harmonik genliği 1/n (−6 dB/oktav; daha dik eğim sesi boğuk yapar)
     const N = 48, re = new Float32Array(N + 1), im = new Float32Array(N + 1);
-    for (let n = 1; n <= N; n++) im[n] = 1 / Math.pow(n, 1.2);
+    for (let n = 1; n <= N; n++) im[n] = 1 / n;
     // Normalleştirme kapalı: genlikler tam bu değerler → sentezSeviye() hesabı birebir geçerli
     sentezDalga = ctx.createPeriodicWave(re, im, { disableNormalization: true });
     const len = ctx.sampleRate, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
@@ -1241,27 +1270,19 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     }
     return b;
   }
-  // Mırıltı yolunun (alçak geçiren, Q=2) kararlı RMS'i — ünlü yoluyla aynı yöntem.
-  function miriltiSeviye(f, fc){
+  // Bir süzgeç zincirinden geçen kaynağın (harmonik genliği 1/n) kararlı RMS'i: her harmoniğin
+  // genliği × zincirdeki süzgeçlerin tam (dijital) yanıtı. Nota başına kazancı eşitlemek için.
+  function zincirSeviye(zincir, f){
     let e = 0;
-    for (let n = 1; n * f < 4000; n++){
-      const r = n * f / fc, h = 1 / Math.sqrt(Math.pow(1 - r * r, 2) + Math.pow(r / 2, 2));
-      e += Math.pow(h / Math.pow(n, 1.2), 2) / 2;
+    for (let n = 1; n <= 48 && n * f < ctx.sampleRate / 2; n++){
+      let a = 1 / n;
+      for (const [tip, F, Q, G] of zincir) a *= bqMag(tip, F, Q, G, n * f);
+      e += a * a / 2;
     }
     return Math.sqrt(e) || 1;
   }
-  function sentezSeviye(v, f){
-    let e = 0;
-    for (let n = 1; n * f < 8000; n++){
-      const w = n * f; let a = 0;
-      UNLU_FORMANT[v].forEach(([F, B, K], j) => {
-        const Fc = j === 0 ? Math.max(F, f * 1.08) : F, x = (Fc / B) * (w / Fc - Fc / w);
-        a += K * 6 / Math.sqrt(1 + x * x);
-      });
-      e += Math.pow(a / Math.pow(n, 1.2), 2) / 2;
-    }
-    return Math.sqrt(e) || 1;
-  }
+  const sentezSeviye = (v, f) => zincirSeviye(unluZincir(v), f);
+  const miriltiSeviye = (f, fc) => zincirSeviye([['lowpass', fc, 2, 0]], f);
   function sentezSolfej(hece, f, t0, dur, dest){
     const sp = HECE_SES[hece]; if (!sp) return;
     sentezHazirla();
@@ -1282,30 +1303,33 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     lfoG.gain.setValueAtTime(0, t0 + Math.min(0.25, D * 0.4));
     lfoG.gain.linearRampToValueAtTime(f * 0.005, t0 + Math.min(0.5, D * 0.8));
     lfo.connect(lfoG).connect(osc.frequency);
-    // Ünlü yolu: 3 paralel formant süzgeci. F1, perde F1'in üstündeyse perdeye çekilir
-    // (şarkıcıların tiz notada yaptığı "formant ayarı"; aksi hâlde temel ses kısılır).
+    // Gürültü kaynağı: hem nefes (ünlüye karışır) hem sürtünme/patlama ünsüzleri için
+    const nz = ctx.createBufferSource(); nz.buffer = sentezGurultu; nz.loop = true;
+    // Ünlü yolu: (ses kaynağı + hafif nefes) → seri formant süzgeçleri → zarf
+    const kaynak = ctx.createGain(); osc.connect(kaynak);
+    const nefesF = ctx.createBiquadFilter(), nefesK = ctx.createGain();
+    nefesF.type = 'highpass'; nefesF.frequency.value = 1500; nefesF.Q.value = 0;
+    nefesK.gain.value = NEFES; nz.connect(nefesF).connect(nefesK).connect(kaynak);
+    let zincirSonu = kaynak;
+    for (const [tip, F, Q, G] of unluZincir(sp.v)){
+      const bq = ctx.createBiquadFilter();
+      bq.type = tip; bq.frequency.value = F; bq.Q.value = Q; bq.gain.value = G;
+      zincirSonu = zincirSonu.connect(bq);
+    }
     const vEnv = ctx.createGain(); vEnv.gain.value = 0; vEnv.connect(out);
-    UNLU_FORMANT[sp.v].forEach(([F, B, K], j) => {
-      const bp = ctx.createBiquadFilter(), k = ctx.createGain();
-      const Fc = j === 0 ? Math.max(F, f * 1.08) : F;
-      bp.type = 'bandpass'; bp.frequency.value = Fc; bp.Q.value = Fc / B;
-      k.gain.value = K * 6; osc.connect(bp).connect(k).connect(vEnv);
-    });
-    // Genizden/yan ses yolu (m, l, d'nin kapanma mırıltısı): alçak geçiren
+    zincirSonu.connect(vEnv);
+    // Genizden/yan ses yolu (m, l mırıltısı): alçak geçiren
     const nEnv = ctx.createGain(); nEnv.gain.value = 0; nEnv.connect(outN);
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
     lp.frequency.value = lpF; lp.Q.value = 2;
     osc.connect(lp).connect(nEnv);
     // Sürtünme/patlama gürültüsü yolu (f, s, d)
-    const nz = ctx.createBufferSource(); nz.buffer = sentezGurultu; nz.loop = true;
     const nzF = ctx.createBiquadFilter(), zEnv = ctx.createGain(); zEnv.gain.value = 0;
     nz.connect(nzF).connect(zEnv).connect(outZ);
     const V = vEnv.gain, N = nEnv.gain, Z = zEnv.gain;
     let vBas = t0;                               // ünlünün başladığı an
     switch (sp.u){
-      case 'd':                                  // kısa kapanma mırıltısı + patlama
-        N.setValueAtTime(0, t0); N.linearRampToValueAtTime(0.5, t0 + 0.01);
-        N.setValueAtTime(0.5, t0 + c * 0.6); N.linearRampToValueAtTime(0, t0 + c * 0.75);
+      case 'd':                                  // sessiz kapanma + patlama (mırıltı "n" gibi duyuluyordu)
         nzF.type = 'bandpass'; nzF.frequency.value = 3500; nzF.Q.value = 1.2;
         Z.setValueAtTime(0, t0 + c * 0.6); Z.linearRampToValueAtTime(0.8, t0 + c * 0.65);
         Z.linearRampToValueAtTime(0, t0 + c * 0.85);
