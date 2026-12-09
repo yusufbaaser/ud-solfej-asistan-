@@ -1,0 +1,1824 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ud ve Solfej Asistanı</title>
+<style>
+:root{
+  --bg:#f6f4ef; --panel:#ffffff; --ink:#1f1d1a; --muted:#6b665d; --line:#e2ddd2;
+  --accent:#a2442b; --accent-soft:#f3e3dc; --note:#3f6f73; --note-active:#a2442b; --grid:#ece7dc;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#171614; --panel:#211f1c; --ink:#ece8e0; --muted:#a39d92; --line:#36332e;
+    --accent:#e0805f; --accent-soft:#3a2720; --note:#7fb3b6; --note-active:#e0805f; --grid:#2b2925;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#171614; --panel:#211f1c; --ink:#ece8e0; --muted:#a39d92; --line:#36332e;
+  --accent:#e0805f; --accent-soft:#3a2720; --note:#7fb3b6; --note-active:#e0805f; --grid:#2b2925;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:20px 16px 8px;max-width:1200px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}
+header p{margin:0;color:var(--muted)}
+main{max-width:1200px;margin:0 auto;padding:8px 16px 40px;display:grid;grid-template-columns:320px 1fr;gap:16px}
+@media (max-width:860px){main{grid-template-columns:1fr}}
+main>section{min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+label.btn,button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);
+  padding:7px 12px;border-radius:7px;font:inherit;cursor:pointer}
+button:hover,label.btn:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+input[type=file]{display:none}
+select,input[type=search]{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit;margin-bottom:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#list{max-height:52vh;overflow:auto;border-top:1px solid var(--line);margin-top:6px}
+#list div{padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+#list div:hover{background:var(--accent-soft)}
+#list div.sel{background:var(--accent-soft);border-left:3px solid var(--accent)}
+#list small{color:var(--muted);display:block}
+.muted{color:var(--muted)}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.tag{background:var(--accent-soft);color:var(--ink);padding:2px 9px;border-radius:99px;font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on,#dizChips button.on{background:var(--accent);color:#fff}
+#dizChips button.on small{color:#fff}
+#rollWrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin-top:12px;background:var(--bg)}
+canvas{display:block}
+#now{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+#now div{border:1px solid var(--line);border-radius:8px;padding:8px}
+#now b{display:block;font-size:20px}
+#now span{font-size:12px;color:var(--muted)}
+#lyrics{margin-top:12px;line-height:2;font-size:16px}
+#lyrics span{padding:1px 2px;border-radius:4px}
+#lyrics span.on{background:var(--accent);color:#fff}
+#scale{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#scale button{flex-direction:column;align-items:flex-start;gap:0;padding:5px 9px}
+#scale button small{color:var(--muted);font-size:11px}
+.empty{padding:40px 10px;text-align:center;color:var(--muted)}
+#neckWrap{border:1px solid var(--line);border-radius:8px;margin-top:8px;background:var(--bg);overflow-x:auto}
+#neck{display:block;width:100%;min-width:680px;height:auto}
+#neck3d-toggle{font-size:12px;padding:4px 10px;border-radius:6px;cursor:pointer}
+#neck3d-toggle.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#neckInfo{margin:8px 0 0;font-size:15px}
+#neckInfo b{color:var(--accent)}
+.neckCtl{font-size:13px;color:var(--muted)}
+.neckCtl input[type=number]{width:64px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.neckCtl select{width:auto;margin:0;padding:4px 6px}
+/* --- 3D Ud modalı --- */
+#udModal{position:fixed;inset:0;background:rgba(0,0,0,0.75);display:none;align-items:center;justify-content:center;z-index:1000;padding:20px}
+#udModal.on{display:flex}
+#udModal .box{background:var(--panel);border-radius:12px;width:min(1000px,95vw);height:min(720px,90vh);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.5)}
+#udModal .bar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}
+#udModal .bar h3{margin:0;font-size:15px}
+#udModal .bar p{margin:0;font-size:12px;color:var(--muted)}
+#udModal .close{border:0;background:transparent;font-size:22px;cursor:pointer;color:var(--ink);padding:2px 10px}
+#udModal iframe{flex:1;width:100%;border:0}
+#udBtn{margin-left:auto}
+/* Parmak etiketi */
+.fg{display:inline-block;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:#2563c9;color:#fff;font-size:11px;font-weight:700;margin:0 2px;vertical-align:1px}
+.fg.f0{background:var(--muted)}
+.fg.f1{background:#2ecc71}
+.fg.f2{background:#3498db}
+.fg.f3{background:#9b59b6}
+.fg.f4{background:#e67e22}
+/* --- Karaoke parmak şeridi --- */
+#tabStrip{position:relative;overflow:hidden;height:98px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-top:12px;display:none}
+#tabStrip.on{display:block}
+#tabStrip .inner{position:absolute;top:0;bottom:0;left:0;display:flex;align-items:stretch;transition:transform 0.22s cubic-bezier(.3,.6,.3,1);will-change:transform}
+#tabStrip .cursor{position:absolute;left:50%;top:4px;bottom:4px;width:64px;margin-left:-32px;border:2.5px solid var(--accent);border-radius:8px;background:rgba(162,68,43,0.08);pointer-events:none;z-index:3;box-shadow:0 0 0 5px rgba(162,68,43,0.06)}
+#tabStrip .edgeL,#tabStrip .edgeR{position:absolute;top:0;bottom:0;width:70px;z-index:2;pointer-events:none}
+#tabStrip .edgeL{left:0;background:linear-gradient(to right,var(--panel) 10%,transparent)}
+#tabStrip .edgeR{right:0;background:linear-gradient(to left,var(--panel) 10%,transparent)}
+#tabStrip .ruler{position:absolute;left:50%;top:-8px;transform:translateX(-50%);font-size:10px;color:var(--muted);background:var(--bg);padding:1px 8px;border-radius:4px;z-index:4}
+.sn{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px 2px 6px;border-right:1px dashed var(--grid);position:relative;color:var(--ink);font-size:12px;line-height:1.1;cursor:pointer}
+.sn:hover{background:var(--accent-soft)}
+.sn.sus{opacity:.35}
+.sn.on .sn-note{color:var(--accent);font-weight:700}
+.sn-note{font-size:12px;height:14px;white-space:nowrap}
+.sn-fg{width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#6b665d;color:#fff;font-size:15px;font-weight:800;box-shadow:0 1px 2px rgba(0,0,0,0.2)}
+.sn-fg.f0{background:#6b665d}
+.sn-fg.f1{background:#2ecc71}
+.sn-fg.f2{background:#3498db}
+.sn-fg.f3{background:#9b59b6}
+.sn-fg.f4{background:#e67e22}
+.sn-tel{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.5px}
+.sn.telChange{border-left:3px solid var(--accent);padding-left:0}
+.sn.posShift{background:linear-gradient(180deg,rgba(230,126,34,0.12),transparent)}
+.sn-dash{font-size:18px;color:var(--muted);font-weight:300}
+/* Mikrofon / akort ibresi */
+#micPanel{margin:14px 0 4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel,rgba(127,127,127,.04))}
+#micView{margin-top:10px;text-align:center}
+#micHz{font-size:30px;font-weight:800;line-height:1.1}
+#micNote{font-size:14px;color:var(--muted);min-height:18px}
+#micMeter{position:relative;height:34px;border-radius:8px;margin:12px auto 6px;max-width:460px;background:linear-gradient(90deg,#e74c3c 0%,#f39c12 28%,#2ecc71 46%,#2ecc71 54%,#f39c12 72%,#e74c3c 100%)}
+#micMeter .mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:rgba(0,0,0,.45);transform:translateX(-50%)}
+#micNeedle{position:absolute;top:-5px;bottom:-5px;width:5px;background:#111;border:1px solid #fff;border-radius:3px;left:50%;transform:translateX(-50%);transition:left .06s linear;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+#micDev{font-size:16px;font-weight:700;min-height:20px}
+#micMeter .lbl{position:absolute;top:50%;transform:translateY(-50%);font-size:11px;color:rgba(255,255,255,.9);font-weight:700}
+.bpmChip{padding:4px 9px;border:1px solid var(--line);border-radius:14px;font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:var(--ink);margin:0 1px}
+.bpmChip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#recResult{margin-top:12px;font-size:13px}
+#recResult table{width:100%;border-collapse:collapse;margin-top:4px}
+#recResult td{padding:4px 6px;border-bottom:1px solid var(--line)}
+#recResult td:first-child{font-weight:700;width:38%}
+.rOk{color:#2ecc71;font-weight:700}
+.rNear{color:#e67e22;font-weight:700}
+.rBad{color:#e74c3c;font-weight:700}
+.sn-barline{position:absolute;left:-2px;top:2px;bottom:2px;width:2px;background:var(--accent);border-radius:1px}
+.sn.olcuBasi{border-left:3px solid var(--accent)}
+.sn-olcuNo{position:absolute;top:-1px;left:2px;font-size:9px;font-weight:800;color:#fff;background:var(--accent);border-radius:0 0 5px 0;padding:0 4px;line-height:13px;letter-spacing:.3px;pointer-events:none}
+/* --- Tam ekran çalışma modu --- */
+#fsBtn{margin-left:auto;background:var(--accent);color:#fff;border-color:var(--accent)}
+#fsBar{display:none;position:fixed;top:0;left:0;right:0;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;z-index:100;align-items:center;gap:16px}
+#fsBar .ttl{font-weight:600;font-size:15px}
+#fsBar .nowNote{font-size:28px;font-weight:800;color:var(--accent);min-width:80px;text-align:center}
+#fsBar .nowSub{font-size:11px;color:var(--muted);text-align:center}
+#fsBar .ctrl{display:flex;align-items:center;gap:10px;margin-left:auto}
+#fsExit{background:transparent;border:0;font-size:22px;cursor:pointer;color:var(--ink);padding:4px 10px}
+/* Tam ekran: sıkı layout, scroll yok, klavye kalan tüm alanı kaplar */
+body.fs{overflow:hidden;height:100vh}
+body.fs > header,body.fs main > section:first-child{display:none!important}
+body.fs main{padding:0;max-width:none;grid-template-columns:1fr;gap:0;height:100vh;overflow:hidden}
+body.fs #player{border:0;border-radius:0;padding:58px 16px 10px;height:100vh;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;gap:0}
+/* Varsayılan: #player'ın tüm çocuklarını gizle */
+body.fs #player > *{display:none!important}
+/* Sadece bu üçünü göster */
+body.fs #player > #neckWrap{display:block!important;flex:1 1 auto;min-height:0;border:0;background:transparent;margin:0;overflow:hidden}
+body.fs #player > #tabStrip{display:block!important;margin-top:8px;flex:0 0 auto}
+body.fs #neckWrap svg{width:100%;height:100%;display:block;max-height:100%}
+body.fs #fsBar{display:flex}
+body.fs #udModal{z-index:200}
+/* bigSolfej gizli — fsBar zaten büyük nota gösterir, çift gösterim gereksiz */
+body.fs #bigSolfej{display:none!important}
+/* Öğren modu kontrolleri */
+#stepCtl{display:none;align-items:center;gap:10px;margin-left:10px}
+body.fs.learn #stepCtl{display:flex}
+body.fs.learn #fsPlayBtn,body.fs.learn #fsStopBtn{display:none}
+#stepCtl button{min-width:40px;padding:6px 10px;font-size:14px}
+#stepCtl .count{font-size:12px;color:var(--muted);min-width:70px;text-align:center}
+#learnBtn{background:#2563c9;color:#fff;border-color:#2563c9}
+body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
+/* Trail noktaları (geçmiş & gelecek) */
+.trail-past{opacity:.35}
+.trail-fut{opacity:.55}
+/* Büyük solfej kartı */
+#bigSolfej{display:none}
+#bigSolfej .big{font-size:48px;font-weight:800;color:var(--accent);line-height:1;margin-bottom:6px}
+#bigSolfej .sub{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:10px}
+#bigSolfej .big-fg{display:inline-block;width:32px;height:32px;line-height:32px;border-radius:50%;color:#fff;font-size:17px;font-weight:800;text-align:center;vertical-align:-6px}
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;align-items:flex-start;gap:12px">
+    <div style="flex:1">
+      <h1>Ud ve Solfej Asistanı <span class="muted" style="font-weight:400;font-size:15px">— prototip</span></h1>
+      <p>SymbTr eserlerini 53 komalık perdelerle çalar ve her notanın udda nerede basıldığını gösterir. Aynı eseri Batı (12 ses) ayarıyla çalıp farkı duyabilirsin.</p>
+    </div>
+    <button id="udBtn" style="margin-top:4px">🪕 3D Ud'u Tanı</button>
+  </div>
+</header>
+<div id="fsBar">
+  <div>
+    <div class="ttl" id="fsTitle">—</div>
+    <div class="nowSub" id="fsSub" style="font-size:11px;color:var(--muted)">— makam · hız %100</div>
+  </div>
+  <div style="flex:1;text-align:center">
+    <div class="nowNote" id="fsNote">—</div>
+    <div class="nowSub" id="fsNoteSub">bir eser seçip ▶ ile başla</div>
+  </div>
+  <div class="ctrl">
+    <button class="primary" id="fsPlayBtn">▶ Çal</button>
+    <button id="fsStopBtn" disabled>■</button>
+    <div id="stepCtl">
+      <button id="stepPrev" title="Önceki nota (←)">◀</button>
+      <button id="stepRepeat" title="Tekrar çal (R)">⟳</button>
+      <button id="step3x" title="Bu ölçüyü 3 defa + sonraki ölçünün başını çal (3)">3×</button>
+      <button id="stepNext" title="Sonraki nota (→)">▶</button>
+      <span class="count" id="stepCount">— / —</span>
+    </div>
+    <button id="learnBtn" title="Öğren modu — adım adım ilerle">📚 Öğren</button>
+    <label class="muted" style="font-size:12px;display:none">Hız <input id="fsTempo" type="range" min="40" max="160" value="100" style="width:110px;vertical-align:middle"> <span id="fsTempoV">%100</span></label>
+    <span id="fsTime" style="font-size:12px;color:var(--muted);min-width:70px;text-align:right">0:00 / 0:00</span>
+    <button id="fsExit" title="Tam ekrandan çık (Esc)">×</button>
+  </div>
+</div>
+<div id="udModal" role="dialog" aria-modal="true">
+  <div class="box">
+    <div class="bar">
+      <div>
+        <h3>Arabic Oud — 3D model</h3>
+        <p>wasimelsadi · Sketchfab · fareyle döndür, tekerlekle yakınlaş</p>
+      </div>
+      <button class="close" aria-label="Kapat">×</button>
+    </div>
+    <iframe id="udFrame" title="Arabic Oud 3D" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen mozallowfullscreen webkitallowfullscreen></iframe>
+  </div>
+</div>
+<main>
+  <section class="panel">
+    <h2>Eserler</h2>
+    <div class="row" style="margin-bottom:10px">
+      <label class="btn">Klasör seç<input id="dirIn" type="file" webkitdirectory multiple></label>
+      <label class="btn">Dosya seç<input id="fileIn" type="file" accept=".txt" multiple></label>
+    </div>
+    <p class="muted" id="count" style="margin:0 0 8px;font-size:13px">veri\txt\txt_v3 klasörünü seç.</p>
+    <select id="mkSel"><option value="">Tüm makamlar</option></select>
+    <select id="fmSel"><option value="">Tüm formlar</option></select>
+    <input id="q" type="search" placeholder="Eser ya da besteci ara…">
+    <div id="list"></div>
+  </section>
+
+  <section class="panel" id="player">
+    <h2>Ud klavyesi</h2>
+    <div class="row neckCtl" style="margin-bottom:8px">
+      <label>Makam dizisi <select id="dizSel"><option value="">— seç —</option><option value="hicaz">Hicaz</option><option value="rast">Rast</option><option value="ussak">Uşşak</option></select></label>
+      <button id="dizUp" disabled>▲ Çıkıcı çal</button>
+      <button id="dizDown" disabled>▼ İnici çal</button>
+    </div>
+    <div class="row neckCtl">
+      <label>Tel boyu <input id="scaleLen" type="number" min="50" max="65" step="0.5" value="58.5"> cm</label>
+      <label>Bam teli <select id="bamSel"><option value="230">Mi (kaba hüseynîaşîrân)</option><option value="238">Fa# (kaba ırak)</option></select></label>
+      <label><input id="bamTop" type="checkbox" checked> Çalan gözüyle (bam üstte)</label>
+      <label><input id="showCm" type="checkbox"> Ölçü (cm) göster</label>
+      <button id="neck3d-toggle" class="on">Ud görünümü</button>
+      <label>Ses <select id="sndSel"><option value="ud">Telli saz (ud benzeri)</option><option value="basit">Basit sentez</option></select></label>
+      <label title="Notaları insan sesiyle solfej olarak okur. Ud sesi ezgiyi çalarken insan sesi nota adını (Do, Re, Mi…) söyler; işaret ve oktav okunmaz, hocanın solfej söylemesi gibi.">Solfej sesi <select id="solfejSesSel"><option value="kapali">Kapalı</option><option value="nota">Açık (nota adı)</option></select></label>
+      <button id="solfejTest" type="button" title="Solfej sesini sınamak için Do-Re-Mi-Fa-Sol-La-Si'yi tek tek çalar (eser yüklemeden).">♪ Dene</button>
+    </div>
+    <div id="dizChips" class="row" style="margin-top:8px"></div>
+    <div id="bigSolfej">
+      <div class="big" id="bsName">—</div>
+      <div class="sub" id="bsSub">bir eser seç ve ▶ ya da Öğren moduyla başla</div>
+    </div>
+    <div id="neckWrap"><svg id="neck" viewBox="0 0 960 284" role="img" aria-label="Ud klavyesi"></svg></div>
+    <div id="tabStrip" role="region" aria-label="Parmak akış şeridi">
+      <div class="ruler">şimdi</div>
+      <div class="edgeL"></div>
+      <div class="edgeR"></div>
+      <div class="cursor"></div>
+      <div class="inner" id="tabStripInner"></div>
+    </div>
+    <p id="neckInfo" class="muted">Bir makam dizisi seç ya da bir eser çal; perdelerin udda nerede basıldığı burada görünür. Klavyedeki noktalara tıklayınca o perde çalar.</p>
+    <p class="muted" style="font-size:12px;margin:2px 0 0">Kolonlar boş telden 4, 9, 13, 18, 22, 26 ve 31 koma (B = bakiye 4 koma, S = küçük mücenneb 5 koma). Teller tizden pese 1–6. Parmaklar: <span class="fg f0">○</span> boş tel, <span class="fg f1">1</span> işaret, <span class="fg f2">2</span> orta, <span class="fg f3">3</span> yüzük, <span class="fg f4">4</span> serçe. Şerit: notalar sola kayar, orta kutu aktif notadır. Kırmızı sol kenar = tel değişimi, turuncu zemin = el pozisyon kayması. Herhangi bir kutuya tıklayarak oradan başlayabilirsin.</p>
+    <div id="micPanel">
+      <div class="row" style="align-items:center;gap:10px">
+        <button id="micBtn">🎤 Mikrofonla perde (akort)</button>
+        <span id="micStatus" class="muted" style="font-size:12px">Çaldığın ya da söylediğin sesin perdesini canlı gösterir.</span>
+      </div>
+      <div id="micView" hidden>
+        <div id="micHz">— Hz</div>
+        <div id="micNote">—</div>
+        <div id="micMeter">
+          <span class="lbl" style="left:8px">pes</span>
+          <div class="mid"></div>
+          <div id="micNeedle"></div>
+          <span class="lbl" style="right:8px">tiz</span>
+        </div>
+        <div id="micDev">—</div>
+      </div>
+      <div id="tempoRow" style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="muted" style="font-size:12px">Çalışma temposu (BPM) — parça bu hızda çalınır:</span>
+        <span id="bpmChips"></span>
+      </div>
+      <div id="recRow" style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <button id="recBtn">🔴 Kaydet ve değerlendir</button>
+        <span id="recStatus" class="muted" style="font-size:12px">Aktif ölçüyü (Öğren modundaki) seçili tempoda çal; sonra perde ve ritmini değerlendiririm.</span>
+      </div>
+      <div id="recResult" hidden></div>
+    </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0 14px">
+    <div class="empty" id="emptyMsg">Soldan bir eser seçince nota, solfej ve güfte burada görünür.</div>
+    <div id="pieceView" hidden>
+      <div style="display:flex;align-items:center;gap:12px">
+        <h2 id="ttl" style="font-size:18px;text-transform:none;letter-spacing:0;color:var(--ink);flex:1;margin:0"></h2>
+        <button id="fsBtn" title="Tam ekran çalışma modu">⛶ Tam ekran</button>
+      </div>
+      <div class="meta" id="meta"></div>
+
+      <div class="row">
+        <button class="primary" id="playBtn">▶ Çal</button>
+        <button id="stopBtn" disabled>■ Durdur</button>
+        <div class="seg" id="tuning">
+          <button data-t="ae" class="on" title="Arel-Ezgi-Uzdilek perdeleri">AEU</button>
+          <button data-t="53" title="53 eşit koma">53 koma</button>
+          <button data-t="12" title="En yakın Batı yarım sesine yuvarlanmış">Batı (12)</button>
+        </div>
+        <label class="muted" style="font-size:13px;display:none">Hız <input id="tempo" type="range" min="50" max="160" value="100" style="vertical-align:middle"> <span id="tempoV">%100</span></label>
+      </div>
+
+      <div id="now">
+        <div><span>Nota</span><b id="nNote">–</b></div>
+        <div><span>Koma (53)</span><b id="nKoma">–</b></div>
+        <div><span>Frekans</span><b id="nHz">–</b></div>
+        <div><span id="centLbl">Batı notasından sapma</span><b id="nCent">–</b></div>
+      </div>
+
+      <div id="rollWrap"><canvas id="roll"></canvas></div>
+      <p class="muted" style="font-size:12px;margin:4px 0 0">Bir notaya tıklarsan çalma oradan başlar.</p>
+
+      <h2 style="margin-top:16px">Eserde kullanılan perdeler</h2>
+      <div id="scale"></div>
+
+      <h2 style="margin-top:16px">Güfte</h2>
+      <div id="lyrics"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const A4_KOMA = 305;              // SymbTr: La4 = 305 koma = 440 Hz
+  const KOMA_PER_SEMI = 53 / 12;
+  const PX_PER_SEC = 70, ROW = 9;
+
+  let files = [], current = null, notes = [], tuning = 'ae';
+  let ctx = null, master = null, startAt = 0, startIdx = 0, raf = 0, playing = false;
+
+  const $ = id => document.getElementById(id);
+  const decoder = new TextDecoder('windows-1254');
+
+  // ---------- frekans hesapları ----------
+  const komaOf = n => tuning === 'ae' ? n.kAE : n.k53;
+  function freqOf(n){
+    let k = komaOf(n);
+    if (tuning === '12') k = A4_KOMA + Math.round((n.k53 - A4_KOMA) / KOMA_PER_SEMI) * KOMA_PER_SEMI;
+    return 440 * Math.pow(2, (k - A4_KOMA) / 53);
+  }
+  function centsFromWestern(n){
+    const semis = (komaOf(n) - A4_KOMA) / KOMA_PER_SEMI;
+    return Math.round((semis - Math.round(semis)) * 100);
+  }
+
+  // ---------- dosya listesi ----------
+  function parseName(name){
+    const p = name.replace(/\.txt$/i,'').split('--');
+    const pretty = s => (s||'').replace(/_/g,' ').trim();
+    return {makam:p[0]||'', form:p[1]||'', usul:p[2]||'', eser:pretty(p[3]), besteci:pretty(p[4])};
+  }
+  function addFiles(list){
+    files = [...list].filter(f => /\.txt$/i.test(f.name)).map(f => ({file:f, ...parseName(f.name)}));
+    files.sort((a,b)=>a.file.name.localeCompare(b.file.name));
+    fillSelect($('mkSel'), 'makam', 'Tüm makamlar');
+    fillSelect($('fmSel'), 'form', 'Tüm formlar');
+    $('count').textContent = files.length + ' eser yüklendi.';
+    renderList();
+  }
+  function fillSelect(sel, key, label){
+    const c = {}; files.forEach(f => c[f[key]] = (c[f[key]]||0) + 1);
+    sel.innerHTML = `<option value="">${label}</option>` +
+      Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<option value="${k}">${k} (${v})</option>`).join('');
+  }
+  function renderList(){
+    const mk = $('mkSel').value, fm = $('fmSel').value, q = $('q').value.toLocaleLowerCase('tr');
+    const res = files.filter(f => (!mk||f.makam===mk) && (!fm||f.form===fm) &&
+      (!q || (f.eser+' '+f.besteci).toLocaleLowerCase('tr').includes(q)));
+    const shown = res.slice(0, 300);
+    $('list').innerHTML = shown.map((f,i)=>`<div data-i="${files.indexOf(f)}" class="${f===current?'sel':''}">${f.eser||'(adsız)'}<small>${f.makam} · ${f.form} · ${f.usul} · ${f.besteci}</small></div>`).join('')
+      + (res.length>300 ? `<p class="muted" style="font-size:13px">+${res.length-300} eser daha, filtreyi daralt.</p>` : '');
+  }
+  $('dirIn').onchange = e => addFiles(e.target.files);
+  $('fileIn').onchange = e => addFiles(e.target.files);
+  $('mkSel').onchange = $('fmSel').onchange = $('q').oninput = renderList;
+  $('list').onclick = e => { const d = e.target.closest('[data-i]'); if (d) loadPiece(files[+d.dataset.i]); };
+
+  // ---------- eser okuma ----------
+  async function loadPiece(f){
+    stop();
+    current = f; renderList();
+    lastIdx = -1; pickedSeq = [];
+    const text = decoder.decode(await f.file.arrayBuffer());
+    const lines = text.split(/\r?\n/).filter(Boolean);
+    const head = lines[0].split('\t');
+    const col = n => head.indexOf(n);
+    const C = {kod:col('Kod'), n53:col('Nota53'), nAE:col('NotaAE'), k53:col('Koma53'), kAE:col('KomaAE'), pay:col('Pay'), payda:col('Payda'), ms:col('Ms'), soz:col('Soz1')};
+    notes = []; let t = 0;
+    for (const line of lines.slice(1)){
+      const c = line.split('\t');
+      if (c[C.kod] !== '9') continue;                 // 9 = nota/sus; diğer kodlar (süsleme, usul vb.) atlanır
+      const ms = +c[C.ms]; if (!ms) continue;
+      const k53 = +c[C.k53], kAE = +c[C.kAE];
+      const pay = +c[C.pay] || 0, payda = +c[C.payda] || 1;
+      const rest = !(k53 > 0);
+      notes.push({t, dur:ms/1000, durMs:ms/1000, rest, k53, kAE, pay, payda, name:trName(c[C.nAE]||c[C.n53]), soz:(c[C.soz]||'').trim()});
+      t += ms/1000;
+    }
+    uygulaTempo();   // süreleri seçili BPM'e göre ayarla (çalma/solfej/öğretim temposu)
+    const toplamSure = notes.length ? notes.at(-1).t + notes.at(-1).dur : 0;
+    $('emptyMsg').hidden = true; $('pieceView').hidden = false;
+    $('ttl').textContent = f.eser || f.file.name;
+    pickedSeq = selectFingers(notes);  // parmak/tel/pozisyon planı
+    $('meta').innerHTML = [['Makam',f.makam],['Form',f.form],['Usul',f.usul],['Besteci',f.besteci],['Süre',fmtTime(toplamSure)],['Nota',notes.filter(n=>!n.rest).length]]
+      .map(([a,b])=>`<span class="tag">${a}: <b>${b}</b></span>`).join('');
+    computeMeasures();  // ölçü sınırları (Öğren modunda 3× için)
+    drawRoll(-1); renderScale(); renderLyrics();
+    renderStrip();  // karaoke parmak şeridi
+    setNow(null);
+    $('fsTitle').textContent = f.eser || f.file.name;
+    syncFsTempo();  // usul + ölçü + hız bilgisini topluca yaz
+    updateFsTime();
+  }
+  // Notaların süre ve başlangıç zamanlarını seçili BPM'e göre hesaplar (pay/payda → saniye).
+  // Böylece BPM ayrı bir "alet" değil, parçanın/solfejin çalma temposudur.
+  function uygulaTempo(){
+    let t = 0;
+    for (const n of notes){
+      const d = (n.pay > 0 && n.payda > 0) ? (n.pay / n.payda) * 240 / siraBpm : (n.durMs || 0.3);
+      n.dur = d; n.t = t; t += d;
+    }
+  }
+  const TR = {C:'Do',D:'Re',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Si'};
+  function trName(s){ return s.replace(/^([A-G])/, m => TR[m]); }
+  const fmtTime = s => Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+
+  // ---------- görselleştirme ----------
+  let range = {lo:0, hi:0};
+  function drawRoll(active){
+    const cv = $('roll'), g = cv.getContext('2d');
+    const sounding = notes.filter(n=>!n.rest);
+    if (!sounding.length) return;
+    range.lo = Math.min(...sounding.map(n=>n.k53)) - 2;
+    range.hi = Math.max(...sounding.map(n=>n.k53)) + 2;
+    const total = notes.at(-1).t + notes.at(-1).dur;
+    const W = Math.ceil(total * PX_PER_SEC) + 80, H = (range.hi - range.lo) * ROW / 2 + 20;
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = W*dpr; cv.height = H*dpr; cv.style.width = W+'px'; cv.style.height = H+'px';
+    g.setTransform(dpr,0,0,dpr,0,0);
+    const css = getComputedStyle(document.documentElement);
+    const col = v => css.getPropertyValue(v).trim();
+    g.clearRect(0,0,W,H);
+    const y = k => 10 + (range.hi - k) * ROW / 2;
+    // perde çizgileri
+    const used = [...new Map(sounding.map(n=>[n.k53,n.name])).entries()];
+    g.font = '10px system-ui';
+    used.forEach(([k,name])=>{
+      g.fillStyle = col('--grid'); g.fillRect(0, y(k)-0.5, W, 1);
+      g.fillStyle = col('--muted'); g.fillText(name, 2, y(k)-2);
+    });
+    notes.forEach((n,i)=>{
+      if (n.rest) return;
+      g.fillStyle = i===active ? col('--note-active') : col('--note');
+      g.fillRect(48 + n.t*PX_PER_SEC, y(n.k53)-3, Math.max(2, n.dur*PX_PER_SEC - 1.5), 6);
+    });
+    if (active >= 0){
+      const x = 48 + notes[active].t*PX_PER_SEC;
+      const wrap = $('rollWrap');
+      if (x < wrap.scrollLeft + 60 || x > wrap.scrollLeft + wrap.clientWidth - 120) wrap.scrollLeft = x - 120;
+    }
+  }
+  $('roll').onclick = e => {
+    const x = e.offsetX - 48, t = x / PX_PER_SEC;
+    const i = notes.findIndex(n => t >= n.t && t < n.t + n.dur);
+    if (i >= 0){ stop(); play(i); }
+  };
+
+  function renderScale(){
+    const m = new Map();
+    notes.filter(n=>!n.rest).forEach(n=>{ const e = m.get(n.k53) || {n, c:0}; e.c++; m.set(n.k53, e); });
+    $('scale').innerHTML = [...m.values()].sort((a,b)=>a.n.k53-b.n.k53)
+      .map(({n,c})=>`<button data-k="${n.k53}">${n.name}<small>${freqOf(n).toFixed(1)} Hz · ${c}×</small></button>`).join('');
+  }
+  $('scale').onclick = e => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    const n = notes.find(x => x.k53 === +b.dataset.k);
+    ensureCtx(); tone(freqOf(n), ctx.currentTime + 0.02, 0.8, ctx.destination); setNow(n);
+  };
+
+  function renderLyrics(){
+    $('lyrics').innerHTML = notes.map((n,i)=> n.soz && n.soz !== '.' ? `<span data-i="${i}">${escapeHtml(n.soz)}</span> ` : '').join('')
+      || '<span class="muted">Bu eserde güfte yok.</span>';
+  }
+  const escapeHtml = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  // ---------- ud klavyesi ----------
+  // Açık teller (yazılış perdeleri, 53 koma; La4 = 305). Ahenk ne olursa olsun konumlar açık tele göre aynıdır.
+  const STRINGS = [
+    {name:'Gerdâniye', note:'Sol5', k:349, reach:53},
+    {name:'Nevâ',      note:'Re5',  k:327, reach:31},
+    {name:'Dügâh',     note:'La4',  k:305, reach:31},
+    {name:'Hüseynîaşîrân', note:'Mi4', k:283, reach:31},
+    {name:'Kaba Bûselik',  note:'Si3', k:261, reach:31},
+    {name:'Bam', note:'Mi3', k:230, reach:31},
+  ];
+  const NECK_CM = 30, NUT_X = 170, NECK_W = 760;
+  const pitchKoma = n => tuning === '12'
+    ? A4_KOMA + Math.round((n.k53 - A4_KOMA) / KOMA_PER_SEMI) * KOMA_PER_SEMI
+    : komaOf(n);
+  function strings(){
+    const bam = +$('bamSel').value;
+    return STRINGS.map(s => s.name === 'Bam' ? {...s, k:bam, note: bam === 238 ? 'Fa#3' : 'Mi3'} : s);
+  }
+  // Notayı, eşiğe en yakın (en küçük koma farkıyla) çalınabildiği tele yerleştirir.
+  // (Context-free; yalnızca tek nota için — algoritma seçimi aşağıdadır.)
+  function placeOnOud(n){
+    const k = pitchKoma(n);
+    let best = null;
+    for (const s of strings()){
+      const d = k - s.k;
+      if (d >= -0.01 && d <= s.reach && (!best || d < best.d)) best = {s, d: Math.max(0, d)};
+    }
+    if (!best) return null;
+    const L = +$('scaleLen').value || 58.5;
+    return {...best, cm: L * (1 - Math.pow(2, -best.d / 53)), kolon: dToKolon(best.d)};
+  }
+  const fmtCm = v => v.toFixed(1).replace('.', ',');
+  // Ud öğretiminde klavye 7 kolona bölünür: boş telden 4, 9, 13, 18, 22, 26, 31 koma (B ve S aralıklarıyla).
+  const KOLONLAR = [4, 9, 13, 18, 22, 26, 31];
+  // Koma farkını en yakın kolona yuvarla; 0 = boş tel, 1..7 = kolonlar
+  function dToKolon(d){
+    d = Math.round(d);
+    if (d <= 1) return 0; // boş tel sayılacak kadar yakın
+    let best = 1, bestDiff = Math.abs(d - KOLONLAR[0]);
+    KOLONLAR.forEach((k, i) => { const diff = Math.abs(d - k); if (diff < bestDiff){ bestDiff = diff; best = i + 1; } });
+    return best;
+  }
+  function kolonText(d){
+    d = Math.round(d);
+    if (d === 0) return 'boş tel';
+    let best = 0, bestDiff = d;              // 0 = boş tel
+    KOLONLAR.forEach((k, i) => { if (Math.abs(d - k) < Math.abs(bestDiff)) { best = i + 1; bestDiff = d - k; } });
+    const yer = best === 0 ? 'boş tel' : `<b>${best}. kolon</b>`;
+    if (bestDiff === 0) return yer;
+    return `${yer}${best === 0 ? 'den' : 'un'} ${Math.abs(bestDiff)} koma ${bestDiff > 0 ? 'ilerisi' : 'gerisi'}`;
+  }
+
+  // ---------- Tel/parmak seçim algoritması (greedy, bağlam duyarlı) ----------
+  // Her nota için üç karar: hangi tel, hangi kolon, hangi parmak.
+  // Ud'da sol el 4 parmak: 1=işaret, 2=orta, 3=yüzük, 4=serçe. 0 = boş tel (parmak yok).
+  // El bir "pozisyon"da durur: pozisyon p, elin işaret parmağının bastığı kolon numarasıdır.
+  //   p=1 → 1-2-3-4 parmak sırasıyla 1-2-3-4. kolon
+  //   p=2 → 2-3-4-5. kolon ... (pozisyon kayması el hareketini gerektirir, maliyetlidir)
+  // Bir notayı basabilecek (tel, kolon, pozisyon, parmak) adaylarını üretir.
+  function candidates(n){
+    const k = pitchKoma(n);
+    const L = +$('scaleLen').value || 58.5;
+    const res = [];
+    strings().forEach((s, si) => {
+      const d = k - s.k;
+      if (d < -0.5 || d > s.reach + 0.5) return;
+      const dr = Math.max(0, Math.round(d));
+      const kolon = dToKolon(dr);
+      const cm = L * (1 - Math.pow(2, -dr / 53));
+      if (kolon === 0){
+        res.push({s, si, d:dr, cm, kolon:0, finger:0, pos:1});
+        return;
+      }
+      // Bu kolona 1..4 parmakla hangi pozisyonlardan ulaşılır?
+      for (let finger = 1; finger <= 4; finger++){
+        const pos = kolon - finger + 1;  // işaret parmağı pos'ta → finger parmağı pos+finger-1'de
+        if (pos < 1 || pos > 4) continue; // makul pozisyonlar (1-4 arası)
+        res.push({s, si, d:dr, cm, kolon, finger, pos});
+      }
+    });
+    return res;
+  }
+  // İki ardışık nota arası maliyet: parmak zorluğu + tel değişimi + el pozisyon kayması.
+  function stepCost(prev, cur){
+    let c = 0;
+    // Parmak kendi zorluğu (serçe en zor)
+    c += [0, 0.5, 1, 1.5, 2.5][cur.finger];
+    // Kolon ileride ise hafif maliyet (uzak kolonlar el gerdirir)
+    if (cur.kolon >= 5) c += (cur.kolon - 4) * 0.4;
+    if (prev){
+      // Tel değişimi — yakın teller ucuz, uzak teller daha pahalı
+      if (prev.si !== cur.si) c += 1.5 + Math.abs(prev.si - cur.si) * 0.6;
+      // El pozisyon kayması
+      c += Math.abs(cur.pos - prev.pos) * 3;
+      // Aynı parmağı peş peşe kullanma — hız kaybı
+      if (prev.finger > 0 && prev.finger === cur.finger && prev.kolon !== cur.kolon) c += 0.8;
+    }
+    return c;
+  }
+  // Greedy ileri yürüyüş: her nota için önceki seçime göre en az maliyetli adayı seç.
+  function selectFingers(seq){
+    const out = []; let prev = null;
+    for (const n of seq){
+      if (n.rest){ out.push(null); continue; }
+      const cs = candidates(n);
+      if (!cs.length){ out.push(null); continue; }
+      let best = cs[0], bestC = stepCost(prev, cs[0]);
+      for (let i = 1; i < cs.length; i++){
+        const c = stepCost(prev, cs[i]);
+        if (c < bestC){ bestC = c; best = cs[i]; }
+      }
+      out.push(best); prev = best;
+    }
+    return out;
+  }
+  // Tek nota için seçim: önceki seçimi bilerek, en iyi aday.
+  function pickBest(n, prev){
+    if (!n || n.rest) return null;
+    const cs = candidates(n);
+    if (!cs.length) return null;
+    let best = cs[0], bestC = stepCost(prev, cs[0]);
+    for (let i = 1; i < cs.length; i++){
+      const c = stepCost(prev, cs[i]);
+      if (c < bestC){ bestC = c; best = cs[i]; }
+    }
+    return best;
+  }
+  // Eser yüklendiğinde tüm nota sekansı için parmak seçimini önceden hesapla.
+  let pickedSeq = [];  // notes[i] ↔ pickedSeq[i] (null = sus veya ulaşılamaz)
+  let lastIdx = -1;    // çalınan son notanın indexi
+  const FINGER_NAMES = ['boş tel', 'işaret (1)', 'orta (2)', 'yüzük (3)', 'serçe (4)'];
+  const fingerBadge = f => `<span class="fg f${f}">${f === 0 ? '○' : f}</span>`;
+
+  // ---------- Karaoke parmak şeridi ----------
+  const STRIP_W = 64; // bir nota kutusunun genişliği px
+  const TEL_ABBR = {'Gerdâniye':'G','Nevâ':'N','Dügâh':'D','Hüseynîaşîrân':'H','Kaba Bûselik':'K','Bam':'B'};
+  function renderStrip(){
+    const strip = $('tabStrip'), inner = $('tabStripInner');
+    if (!notes.length){ strip.classList.remove('on'); inner.innerHTML = ''; return; }
+    strip.classList.add('on');
+    let html = '';
+    let prevSi = -1, prevPos = -1;
+    // Ölçü başı indeksleri (computeMeasures'tan). Şeritte her ölçü başı belirgin çizgi + numara alır.
+    const olcuBasi = new Map();            // nota indeksi -> ölçü numarası (1'den)
+    for (let m = 0; m < measures.length - 1; m++) olcuBasi.set(measures[m], m + 1);
+    notes.forEach((n, i) => {
+      const p = pickedSeq[i];
+      const obNo = olcuBasi.get(i);
+      const obCls = (obNo && i > 0) ? ' olcuBasi' : '';
+      const obTag = (obNo && i > 0) ? `<span class="sn-olcuNo">${obNo}</span>` : '';
+      if (n.rest){
+        html += `<div class="sn sus${obCls}" data-i="${i}" title="sus">${obTag}<div class="sn-note">—</div><div class="sn-dash">—</div><div class="sn-tel"></div></div>`;
+        return;
+      }
+      if (!p){
+        html += `<div class="sn${obCls}" data-i="${i}" title="${n.name} — ulaşılamaz">${obTag}<div class="sn-note">${n.name.slice(0,4)}</div><div class="sn-fg">?</div><div class="sn-tel">—</div></div>`;
+        return;
+      }
+      const tel = TEL_ABBR[p.s.name] || p.s.name[0];
+      const fg = `<div class="sn-fg f${p.finger}">${p.finger === 0 ? '○' : p.finger}</div>`;
+      const nameShort = n.name.length > 5 ? n.name.slice(0,4) + '.' : n.name;
+      const telChange = (prevSi !== -1 && p.si !== prevSi) ? ' telChange' : '';
+      const posShift = (prevPos !== -1 && Math.abs(p.pos - prevPos) >= 2) ? ' posShift' : '';
+      html += `<div class="sn${telChange}${posShift}${obCls}" data-i="${i}" title="${n.name} · ${p.s.name} teli · ${FINGER_NAMES[p.finger]} parmak">
+        ${obTag}<div class="sn-note">${nameShort}</div>${fg}<div class="sn-tel">${tel}</div></div>`;
+      prevSi = p.si; prevPos = p.pos;
+    });
+    // Başa ve sona padding ekle ki ilk ve son nota orta kutuya gelebilsin
+    const stripW = strip.offsetWidth || 700;
+    const pad = Math.max(120, stripW / 2 - STRIP_W / 2);
+    inner.innerHTML = `<div style="flex:0 0 ${pad}px"></div>${html}<div style="flex:0 0 ${pad}px"></div>`;
+    updateStrip(0);
+  }
+  function updateStrip(i){
+    const strip = $('tabStrip'), inner = $('tabStripInner');
+    if (!strip.classList.contains('on')) return;
+    const stripW = strip.offsetWidth || 700;
+    const pad = Math.max(120, stripW / 2 - STRIP_W / 2);
+    // Ortadaki kutu (cursor) 50%'de, genişliği STRIP_W. Aktif notayı oraya hizala.
+    const x = -(pad + i * STRIP_W - stripW / 2 + STRIP_W / 2);
+    inner.style.transform = `translateX(${x}px)`;
+    inner.querySelectorAll('.sn.on').forEach(e => e.classList.remove('on'));
+    const cur = inner.querySelector(`.sn[data-i="${i}"]`);
+    if (cur) cur.classList.add('on');
+  }
+
+  // ---------- makam dizileri (AEU, 53 koma; La4 = 305) ----------
+  // [koma, nota, perde adı]. Çıkış ve iniş ayrı; ikisinin birleşimi klavyede gösterilir.
+  const P = {
+    rast:[296,'Sol4','Rast'], dugah:[305,'La4','Dügâh'], dikKurdi:[310,'Si♭4','Dik Kürdî'], segah:[313,'Si♭4','Segâh'],
+    cargah:[318,'Do5','Çârgâh'], hicaz:[322,'Do#5','Hicaz'], neva:[327,'Re5','Nevâ'], huseyni:[336,'Mi5','Hüseynî'],
+    acem:[340,'Fa5','Acem'], evic:[344,'Fa#5','Eviç'], gerdaniye:[349,'Sol5','Gerdâniye'], muhayyer:[358,'La5','Muhayyer'],
+  };
+  const MAKAMLAR = {
+    hicaz:{ad:'Hicaz', karar:'Dügâh', up:['dugah','dikKurdi','hicaz','neva','huseyni','evic','gerdaniye','muhayyer'],
+           down:['muhayyer','gerdaniye','acem','huseyni','neva','hicaz','dikKurdi','dugah']},
+    rast:{ad:'Rast', karar:'Rast', up:['rast','dugah','segah','cargah','neva','huseyni','evic','gerdaniye'],
+          down:['gerdaniye','acem','huseyni','neva','cargah','segah','dugah','rast']},
+    ussak:{ad:'Uşşak', karar:'Dügâh', up:['dugah','segah','cargah','neva','huseyni','acem','gerdaniye','muhayyer'],
+           down:['muhayyer','gerdaniye','acem','huseyni','neva','cargah','segah','dugah']},
+  };
+  const perdeNote = key => { const [k, name, perde] = P[key]; return {k53:k, kAE:k, name, perde, rest:false}; };
+  let dizi = null, diziActive = -1, diziTimers = [];
+  const diziNotes = () => dizi ? [...new Set([...dizi.up, ...dizi.down])].map(perdeNote).sort((a,b)=>a.k53-b.k53) : [];
+  let neck3d = true;
+  function drawNeck(cur, next){
+    neck3d ? drawNeck3D(cur, next) : drawNeck2D(cur, next);
+  }
+
+  /* ── 3D perspektif klavye ── */
+  function drawNeck3D(cur, next){
+    const ss = strings(), top = $('bamTop').checked;
+    const order = top ? [...ss].reverse() : ss;
+    const Lk = +$('scaleLen').value || 58.5;
+
+    // --- Geometri (TAM CEPHE — perspektif yok, her kolon eşit okunabilir) ---
+    const VW = 980, VH = 300;
+    const HEAD_X = 8;
+    const NUT_X = 65;
+    // KLAVYE DÜZ DİKDÖRTGEN — eşik ve klavye sonu aynı yükseklikte
+    const TOP_NECK = 25;
+    const BOT_NECK = 275;     // klavye yüksekliği = 250 px (her yerde aynı)
+    // Kolaylık için eski TOP_NUT/BOT_NUT isimleri aynı değerlerle (kod aşağıda kullanıyor)
+    const TOP_NUT = TOP_NECK;
+    const BOT_NUT = BOT_NECK;
+    // Klavye-gövde geçiş noktası (7. kolonun hemen ardı)
+    const kolon7cm = Lk * (1 - Math.pow(2, -31/53));
+    const DISPLAY_CM = kolon7cm + 0.8;
+    const NECK_END_X = 870;
+    // Gövde — bıçakla kesilmiş dikdörtgen
+    const BODY_END_X = VW;
+    const TOP_BODY = 0;
+    const BOT_BODY = VH;
+
+    const nStr = order.length;
+    // Teller: eşik → köprü (gövde içinde). Perspektif iki parça:
+    // eşikten (NUT_X) klavye sonuna (NECK_END_X), klavye sonunda max genişlik, köprüye kadar aynı.
+    const strY = (si, x) => {
+      const clampedX = Math.min(x, NECK_END_X);
+      const t = Math.max(0, (clampedX - NUT_X) / (NECK_END_X - NUT_X));
+      const topY = TOP_NUT + (TOP_NECK - TOP_NUT) * t;
+      const botY = BOT_NUT + (BOT_NECK - BOT_NUT) * t;
+      return topY + (botY - topY) * (si / (nStr - 1));
+    };
+    const xOf = cm => NUT_X + (cm / DISPLAY_CM) * (NECK_END_X - NUT_X);
+    const strIdx = s => order.indexOf(order.find(o => o.name === s.name));
+
+    // Klavye trapezi (eşik → klavye sonu)
+    const tl_x = NUT_X, tl_y = TOP_NUT - 12;
+    const tr_x = NECK_END_X, tr_y = TOP_NECK - 12;
+    const br_x = NECK_END_X, br_y = BOT_NECK + 12;
+    const bl_x = NUT_X, bl_y = BOT_NUT + 12;
+    let h = `<svg id="neck" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Ud klavyesi 3D görünüm">`;
+
+    // Klavye tahtası (trapez) — ahşap rengi
+    h += `<defs>
+      <linearGradient id="woodGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#4a2c18"/>
+        <stop offset="50%" stop-color="#6b3d22"/>
+        <stop offset="100%" stop-color="#3d2112"/>
+      </linearGradient>
+      <linearGradient id="woodGradDark" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#2a1a0e"/>
+        <stop offset="50%" stop-color="#4a2c18"/>
+        <stop offset="100%" stop-color="#1f130a"/>
+      </linearGradient>
+      <radialGradient id="bodyGrad" cx="30%" cy="50%" r="80%">
+        <stop offset="0%" stop-color="#e8c98a"/>
+        <stop offset="60%" stop-color="#c8a96e"/>
+        <stop offset="100%" stop-color="#8b6235"/>
+      </radialGradient>
+      <radialGradient id="bodyGradDark" cx="30%" cy="50%" r="80%">
+        <stop offset="0%" stop-color="#8b6235"/>
+        <stop offset="60%" stop-color="#6b4c2a"/>
+        <stop offset="100%" stop-color="#3a2a15"/>
+      </radialGradient>
+      <radialGradient id="rosetGrad">
+        <stop offset="0%" stop-color="#1a0f05"/>
+        <stop offset="80%" stop-color="#3a2a15"/>
+        <stop offset="100%" stop-color="#5a3d20"/>
+      </radialGradient>
+      <filter id="shadow" x="-5%" y="-5%" width="115%" height="115%">
+        <feDropShadow dx="2" dy="3" stdDeviation="4" flood-opacity="0.3"/>
+      </filter>
+    </defs>`;
+
+    // Tema kontrolü
+    const dark = document.documentElement.dataset.theme === 'dark' ||
+      (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const woodFill = dark ? 'url(#woodGradDark)' : 'url(#woodGrad)';
+    const bodyFill = dark ? 'url(#bodyGradDark)' : 'url(#bodyGrad)';
+    const woodStroke = dark ? '#1a0f05' : '#2a1808';
+
+    // GÖVDE — düz dikdörtgen, hafif eğimli kenar ("bıçakla kesilmiş" görünüm)
+    const bodyPath = `M ${NECK_END_X} ${TOP_NECK - 6}
+      L ${BODY_END_X} ${TOP_BODY}
+      L ${BODY_END_X} ${BOT_BODY}
+      L ${NECK_END_X} ${BOT_NECK + 6} Z`;
+    h += `<path d="${bodyPath}" fill="${bodyFill}" stroke="${woodStroke}" stroke-width="1.5"/>`;
+
+    // Klavye-gövde ek yeri — koyu dikey çizgi, keskin bitiş
+    h += `<line x1="${NECK_END_X}" y1="${TOP_NECK - 6}" x2="${NECK_END_X}" y2="${BOT_NECK + 6}"
+      stroke="${dark ? '#000' : '#2a1808'}" stroke-width="2.5"/>`;
+
+    // Rozet — gövdede küçük, sadece sol yarısı görünür (sağ kenar viewBox'tan taşabilir)
+    const rosetX = NECK_END_X + 50, rosetY = VH / 2;
+    h += `<circle cx="${rosetX}" cy="${rosetY}" r="22" fill="url(#rosetGrad)" stroke="${woodStroke}" stroke-width="1"/>`;
+    for (let a = 0; a < 10; a++){
+      const ang = (a * Math.PI) / 5;
+      const x1 = rosetX + Math.cos(ang) * 7, y1 = rosetY + Math.sin(ang) * 7;
+      const x2 = rosetX + Math.cos(ang) * 20, y2 = rosetY + Math.sin(ang) * 20;
+      h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${dark ? '#8b6235' : '#5a3d20'}" stroke-width="0.6" stroke-opacity="0.5"/>`;
+    }
+    h += `<circle cx="${rosetX}" cy="${rosetY}" r="5" fill="none" stroke="${dark ? '#8b6235' : '#5a3d20'}" stroke-width="0.8"/>`;
+
+    // Klavye trapezi (koyu abanoz — ASIL KAHRAMAN)
+    h += `<polygon points="${tl_x},${tl_y} ${tr_x},${tr_y} ${br_x},${br_y} ${bl_x},${bl_y}"
+      fill="${woodFill}" stroke="${woodStroke}" stroke-width="1.5" filter="url(#shadow)"/>`;
+
+    // Eşik (nut) — kalın dikey çizgi, fildişi/kemik rengi
+    h += `<line x1="${NUT_X}" y1="${tl_y}" x2="${NUT_X}" y2="${bl_y}" stroke="${dark ? '#d8c89a' : '#f0e2c0'}" stroke-width="6"/>`;
+
+    // Kafa (headstock) — MİNİMAL, sadece "var" ipucu
+    const headY1 = tl_y + 4, headY2 = bl_y - 4;
+    h += `<path d="M ${NUT_X - 2} ${headY1}
+      L ${HEAD_X + 10} ${headY1 + 6}
+      L ${HEAD_X} ${headY1 + 14}
+      L ${HEAD_X} ${headY2 - 14}
+      L ${HEAD_X + 10} ${headY2 - 6}
+      L ${NUT_X - 2} ${headY2} Z"
+      fill="${dark ? '#1a0f05' : '#3a2410'}" stroke="${woodStroke}" stroke-width="1" opacity="0.85"/>`;
+    // Sadece 2 adet küçük burgu izi (üst-alt, minimal işaret)
+    const bx = HEAD_X + 32;
+    h += `<circle cx="${bx}" cy="${headY1 + 12}" r="2.5" fill="${dark ? '#8b6235' : '#8b6235'}" opacity="0.8"/>`;
+    h += `<circle cx="${bx}" cy="${headY2 - 12}" r="2.5" fill="${dark ? '#8b6235' : '#8b6235'}" opacity="0.8"/>`;
+
+    // cm ızgarası (arka plan çizgileri) — sadece klavye üstünde
+    for (let cm = 2; cm <= DISPLAY_CM; cm += 2){
+      const x = xOf(cm);
+      const y1 = strY(0, x) - 10;
+      const y2 = strY(nStr - 1, x) + 10;
+      h += `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.15)'}" stroke-width="1"/>`;
+      if ($('showCm').checked) {
+        h += `<text x="${x}" y="${y2 + 14}" font-size="10" text-anchor="middle" fill="var(--muted)">${cm}</text>`;
+      }
+    }
+
+    // 7 kolon çizgileri (renkli, daha belirgin)
+    KOLONLAR.forEach((k, i) => {
+      const x = xOf(Lk * (1 - Math.pow(2, -k / 53)));
+      const y1 = strY(0, x) - 14;
+      const y2 = strY(nStr - 1, x) + 14;
+      const c = i % 2 === 0 ? '#c0392b' : '#2563c9';
+      h += `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${c}" stroke-width="2" stroke-opacity="0.8"/>`;
+      h += `<text x="${x}" y="${y1 - 6}" font-size="11" font-weight="700" text-anchor="middle" fill="${c}">${i + 1}</text>`;
+    });
+
+    // Teller — eşikten (NUT_X) köprüye (gövde içinde) uzanır
+    const BRIDGE_X = rosetX + 40;
+    const TEL_KISA = {'Gerdâniye':'Grd','Nevâ':'Nvâ','Dügâh':'Dg','Hüseynîaşîrân':'Hs','Kaba Bûselik':'Kb','Bam':'Bam'};
+    order.forEach((s, si) => {
+      const x1 = NUT_X, y1 = strY(si, x1);
+      const xEnd = strY(si, NECK_END_X);
+      const isThick = si >= nStr - 2;
+      const strColor = dark ? '#d4b896' : '#5a4a30';
+      // Klavye üstü (perspektif) + gövde üstü (düz, biraz solgun)
+      h += `<line x1="${x1}" y1="${y1}" x2="${NECK_END_X}" y2="${xEnd}"
+        stroke="${strColor}" stroke-width="${isThick ? 2.5 : 1.3}" stroke-linecap="round"/>`;
+      h += `<line x1="${NECK_END_X}" y1="${xEnd}" x2="${BRIDGE_X}" y2="${xEnd}"
+        stroke="${strColor}" stroke-width="${isThick ? 2.3 : 1.2}" stroke-linecap="round" opacity="0.85"/>`;
+      // Tel kısa adı — kafa üzerinde beyaz/krem ile
+      const kisa = TEL_KISA[s.name] || s.name.slice(0,2);
+      h += `<text x="${HEAD_X + 48}" y="${y1 + 3}" font-size="10" text-anchor="middle" fill="${dark ? '#d8c89a' : '#f0e2c0'}" font-weight="700">${kisa}</text>`;
+    });
+    // Köprü (bridge) — gövdede küçük bir çizgi
+    h += `<line x1="${BRIDGE_X}" y1="${strY(0, NECK_END_X) - 4}" x2="${BRIDGE_X}" y2="${strY(nStr-1, NECK_END_X) + 4}"
+      stroke="${dark ? '#1a0f05' : '#2a1808'}" stroke-width="2.5" stroke-linecap="round"/>`;
+
+    // Dizi notaları
+    diziNotes().forEach((n) => {
+      const p = placeOnOud(n); if (!p) return;
+      const si = strIdx(p.s);
+      const x = xOf(p.cm), y = strY(si, x);
+      const on = n.k53 === diziActive;
+      const r = on ? 12 : 9;
+      // Perspektif: notlar klavyenin içine gömülü gibi görünsün
+      h += `<g data-si="${n.k53}" style="cursor:pointer">
+        <circle cx="${x}" cy="${y}" r="${r + 3}" fill="${dark ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.15)'}"/>
+        <circle cx="${x}" cy="${y}" r="${r}" fill="${on ? 'var(--accent)' : 'var(--note)'}" fill-opacity="${on ? 1 : 0.9}" stroke="${on ? 'var(--accent)' : 'var(--note)'}" stroke-width="1.5"/>
+        <text x="${x}" y="${y + 4}" font-size="${on ? 10 : 9}" text-anchor="middle" font-weight="600" fill="#fff">${n.perde.length > 6 ? n.perde.slice(0,5)+'.' : n.perde}</text>
+      </g>`;
+    });
+
+    // --- TRAIL: geçmiş 3 + aktif + gelecek 3 nota ---
+    const fingerColors = ['#6b665d','#2ecc71','#3498db','#9b59b6','#e67e22'];
+    const drawTrailDot = (pick, note, kind, order_i) => {
+      if (!pick) return '';
+      const si = strIdx(pick.s);
+      const x = xOf(pick.cm), y = strY(si, x);
+      const fc = fingerColors[pick.finger];
+      if (kind === 'past'){
+        return `<g class="trail-past"><circle cx="${x}" cy="${y}" r="9" fill="${fc}" stroke="#fff" stroke-width="1.5"/>
+          <text x="${x}" y="${y + 3}" font-size="10" text-anchor="middle" font-weight="700" fill="#fff">${pick.finger === 0 ? '○' : pick.finger}</text></g>`;
+      }
+      if (kind === 'fut'){
+        return `<g class="trail-fut"><circle cx="${x}" cy="${y}" r="10" fill="none" stroke="${fc}" stroke-width="2" stroke-dasharray="3 2"/>
+          <text x="${x}" y="${y + 3}" font-size="10" text-anchor="middle" font-weight="700" fill="${fc}">${pick.finger === 0 ? '○' : pick.finger}</text></g>`;
+      }
+      return '';
+    };
+    // Geçmiş 3 ses çıkaran nota
+    if (lastIdx >= 0){
+      let found = 0;
+      for (let i = lastIdx - 1; i >= 0 && found < 3; i--){
+        if (!pickedSeq[i] || notes[i].rest) continue;
+        h += drawTrailDot(pickedSeq[i], notes[i], 'past', i);
+        found++;
+      }
+      // Gelecek 3 ses çıkaran nota
+      found = 0;
+      for (let i = lastIdx + 1; i < notes.length && found < 3; i++){
+        if (!pickedSeq[i] || notes[i].rest) continue;
+        h += drawTrailDot(pickedSeq[i], notes[i], 'fut', i);
+        found++;
+      }
+    }
+
+    // Aktif / sonraki nota
+    const curPick = (lastIdx >= 0 && pickedSeq[lastIdx]) ? pickedSeq[lastIdx] : null;
+    let nextPick = null;
+    if (lastIdx >= 0){
+      for (let i = lastIdx + 1; i < pickedSeq.length; i++){
+        if (pickedSeq[i]){ nextPick = pickedSeq[i]; break; }
+      }
+    }
+    const pn = nextPick ? {s:nextPick.s, cm:nextPick.cm, d:nextPick.d, kolon:nextPick.kolon, finger:nextPick.finger}
+                        : (next && !next.rest ? placeOnOud(next) : null);
+    const pc = curPick ? {s:curPick.s, cm:curPick.cm, d:curPick.d, kolon:curPick.kolon, finger:curPick.finger}
+                       : (cur ? placeOnOud(cur) : null);
+    if (pc){
+      const si = strIdx(pc.s);
+      const x = xOf(pc.cm), y = strY(si, x);
+      const fc = pc.finger !== undefined ? fingerColors[pc.finger] : 'var(--accent)';
+      // Aktif notanın büyük pulse halkası (dikkat çekici)
+      h += `<circle cx="${x}" cy="${y}" r="24" fill="${fc}" fill-opacity="0.15"/>
+        <circle cx="${x}" cy="${y}" r="18" fill="${fc}" fill-opacity="0.35"/>
+        <circle cx="${x}" cy="${y}" r="15" fill="${fc}" stroke="#fff" stroke-width="2.5"/>
+        <text x="${x}" y="${y - 24}" font-size="14" font-weight="800" text-anchor="middle" fill="var(--ink)">${cur.name}</text>
+        <text x="${x}" y="${y + 5}" font-size="15" text-anchor="middle" font-weight="800" fill="#fff">${pc.finger !== undefined ? (pc.finger === 0 ? '○' : pc.finger) : ''}</text>`;
+    }
+
+    h += `</svg>`;
+    // SVG'yi doğrudan neckWrap'e koy, neck elementini değiştir
+    const wrap = $('neckWrap');
+    wrap.innerHTML = h;
+    // Dizi chip tıklamaları tekrar bağla
+    wrap.querySelectorAll('[data-si]').forEach(g => {
+      g.onclick = () => {
+        const n = diziNotes().find(x => x.k53 === +g.dataset.si);
+        if (n) playPerde(n);
+      };
+    });
+
+    if (!cur) return;
+    if (!pc){ $('neckInfo').innerHTML = `<b>${cur.name}</b> udun bu akordunda tellerin aralığı dışında.`; return; }
+    const where = kolonText(pc.d) + ($('showCm').checked && pc.d > 0 ? ` (eşikten ${fmtCm(pc.cm)} cm)` : '');
+    const fTxt = (pc.finger !== undefined)
+      ? ` ${fingerBadge(pc.finger)} <span class="muted">${FINGER_NAMES[pc.finger]} parmak</span>` : '';
+    let txt = `<b>${cur.name}</b> → ${pc.s.name} (${pc.s.note}) teli, ${where}${fTxt}`;
+    if (pn){
+      const fNx = (pn.finger !== undefined) ? ` ${fingerBadge(pn.finger)}` : '';
+      txt += ` <span class="muted">· sıradaki: ${next.name}, ${pn.s.name}, ${kolonText(pn.d).replace(/<\/?b>/g,'')}${fNx}</span>`;
+    }
+    $('neckInfo').innerHTML = txt;
+  }
+
+  /* ── 2D düz klavye (orijinal) ── */
+  function drawNeck2D(cur, next){
+    const ss = strings(), top = $('bamTop').checked;
+    const order = top ? [...ss].reverse() : ss;
+    const y0 = 34, gap = 36, xOf = cm => NUT_X + cm / NECK_CM * NECK_W;
+    const yOf = s => y0 + 12 + order.indexOf(order.find(o => o.name === s.name)) * gap;
+    let h = `<rect x="${NUT_X}" y="${y0}" width="${NECK_W}" height="${gap * 5 + 24}" rx="8" fill="var(--panel)" stroke="var(--line)"/>`;
+    h += `<rect x="${NUT_X - 6}" y="${y0}" width="6" height="${gap * 5 + 24}" fill="var(--muted)"/>`;
+    for (let cm = 0; cm <= NECK_CM; cm += 2){
+      const x = xOf(cm);
+      h += `<line x1="${x}" x2="${x}" y1="${y0}" y2="${y0 + gap * 5 + 24}" stroke="var(--grid)"/>`;
+      if ($('showCm').checked) h += `<text x="${x}" y="${y0 + gap * 5 + 38}" font-size="10.5" text-anchor="middle" fill="var(--muted)">${cm}</text>`;
+    }
+    if ($('showCm').checked) h += `<text x="${NUT_X - 14}" y="${y0 + gap * 5 + 38}" font-size="10.5" text-anchor="end" fill="var(--muted)">cm</text>`;
+    const Lk = +$('scaleLen').value || 58.5;
+    KOLONLAR.forEach((k, i) => {
+      const x = xOf(Lk * (1 - Math.pow(2, -k / 53))), c = i % 2 === 0 ? '#c0392b' : '#2563c9';
+      h += `<line x1="${x}" x2="${x}" y1="${y0}" y2="${y0 + gap * 5 + 24}" stroke="${c}" stroke-width="1.5" stroke-opacity="0.75"/>`;
+      h += `<text x="${x}" y="${y0 - 8}" font-size="12" font-weight="600" text-anchor="middle" fill="${c}">${i + 1}. kolon</text>`;
+    });
+    order.forEach(s => {
+      const y = yOf(s);
+      h += `<line x1="${NUT_X}" x2="${NUT_X + NECK_W}" y1="${y}" y2="${y}" stroke="var(--muted)" stroke-width="${s.name === 'Bam' ? 2.2 : 1.4}"/>`;
+      h += `<text x="${NUT_X - 14}" y="${y + 4}" font-size="13" text-anchor="end" fill="var(--ink)"><tspan fill="var(--muted)">${ss.indexOf(s) + 1}.</tspan> ${s.name} <tspan fill="var(--muted)">(${s.note})</tspan></text>`;
+    });
+    diziNotes().forEach((n, i) => {
+      const p = placeOnOud(n); if (!p) return;
+      const x = xOf(p.cm), y = yOf(p.s), on = n.k53 === diziActive;
+      h += `<g data-si="${n.k53}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${on ? 11 : 8}" fill="${on ? 'var(--accent)' : 'var(--note)'}" fill-opacity="${on ? 1 : 0.85}"/>`
+        + `<text x="${x}" y="${y + 24}" font-size="11.5" text-anchor="middle" fill="var(--ink)">${n.perde}</text></g>`;
+    });
+    const fingerColors = ['#6b665d','#2ecc71','#3498db','#9b59b6','#e67e22'];
+    const dot = (p, label, active) => {
+      const x = xOf(p.cm), y = yOf(p.s);
+      const fc = (p.finger !== undefined) ? fingerColors[p.finger] : 'var(--accent)';
+      return active
+        ? `<circle cx="${x}" cy="${y}" r="13" fill="${fc}" stroke="#fff" stroke-width="2"/>
+           <text x="${x}" y="${y + 4}" font-size="12" font-weight="800" text-anchor="middle" fill="#fff">${p.finger !== undefined ? (p.finger === 0 ? '○' : p.finger) : ''}</text>
+           <text x="${x}" y="${y - 18}" font-size="13" font-weight="600" text-anchor="middle" fill="var(--ink)">${label}</text>`
+        : `<circle cx="${x}" cy="${y}" r="10" fill="none" stroke="${fc}" stroke-width="2" stroke-dasharray="3 2"/>
+           <text x="${x}" y="${y + 3}" font-size="10" font-weight="700" text-anchor="middle" fill="${fc}">${p.finger !== undefined && p.finger > 0 ? p.finger : ''}</text>`;
+    };
+    // Algoritma seçimini kullan, yoksa placeOnOud'a düş
+    const curPick = (lastIdx >= 0 && pickedSeq[lastIdx]) ? pickedSeq[lastIdx] : null;
+    let nextPick = null;
+    if (lastIdx >= 0){
+      for (let i = lastIdx + 1; i < pickedSeq.length; i++){
+        if (pickedSeq[i]){ nextPick = pickedSeq[i]; break; }
+      }
+    }
+    const pn = nextPick ? {s:nextPick.s, cm:nextPick.cm, d:nextPick.d, kolon:nextPick.kolon, finger:nextPick.finger}
+                        : (next && !next.rest ? placeOnOud(next) : null);
+    if (pn) h += dot(pn, '', false);
+    const pc = curPick ? {s:curPick.s, cm:curPick.cm, d:curPick.d, kolon:curPick.kolon, finger:curPick.finger}
+                       : (cur ? placeOnOud(cur) : null);
+    if (pc) h += dot(pc, cur.name, true);
+    // 2D modda: neckWrap içinde #neck SVG var, ona yaz
+    const neckEl = document.getElementById('neck');
+    if (neckEl) neckEl.innerHTML = h;
+    if (!cur) return;
+    if (!pc){ $('neckInfo').innerHTML = `<b>${cur.name}</b> udun bu akordunda tellerin aralığı dışında.`; return; }
+    const where = kolonText(pc.d) + ($('showCm').checked && pc.d > 0 ? ` (eşikten ${fmtCm(pc.cm)} cm)` : '');
+    const fTxt = (pc.finger !== undefined)
+      ? ` ${fingerBadge(pc.finger)} <span class="muted">${FINGER_NAMES[pc.finger]} parmak</span>` : '';
+    let txt = `<b>${cur.name}</b> → ${pc.s.name} (${pc.s.note}) teli, ${where}${fTxt}`;
+    if (pn){
+      const fNx = (pn.finger !== undefined) ? ` ${fingerBadge(pn.finger)}` : '';
+      txt += ` <span class="muted">· sıradaki: ${next.name}, ${pn.s.name}, ${kolonText(pn.d).replace(/<\/?b>/g,'')}${fNx}</span>`;
+    }
+    $('neckInfo').innerHTML = txt;
+  }
+  let lastShown = null, lastNext = null;
+
+  function showDiziNote(n){
+    diziActive = n.k53;
+    drawNeck(null, null);
+    const p = placeOnOud(n);
+    const pk = pickBest(n, null);
+    const finger = pk ? pk.finger : undefined;
+    const fTxt = (finger !== undefined) ? ` ${fingerBadge(finger)} <span class="muted">${FINGER_NAMES[finger]} parmak</span>` : '';
+    $('neckInfo').innerHTML = p ? `<b>${n.perde}</b> (${n.name}) → ${p.s.name} (${p.s.note}) teli, ${kolonText(p.d) + ($('showCm').checked && p.d > 0 ? ' (eşikten ' + fmtCm(p.cm) + ' cm)' : '')}${fTxt}` : '';
+    document.querySelectorAll('#dizChips button').forEach(b => b.classList.toggle('on', +b.dataset.k === n.k53));
+  }
+  function playPerde(n){ ensureCtx(); tone(freqOf(n), ctx.currentTime + 0.02, 0.9, ctx.destination); showDiziNote(n); }
+  function stopDizi(){ diziTimers.forEach(clearTimeout); diziTimers = []; }
+  function playDizi(dir){
+    if (!dizi) return;
+    stop(); stopDizi(); ensureCtx();
+    const seq = dizi[dir].map(perdeNote), step = 0.6 / speed(), t0 = ctx.currentTime + 0.05;
+    seq.forEach((n, i) => {
+      tone(freqOf(n), t0 + i * step, step * 0.95, ctx.destination);
+      diziTimers.push(setTimeout(() => showDiziNote(n), (0.05 + i * step) * 1000));
+    });
+  }
+  function selectDizi(key){
+    stopDizi(); dizi = MAKAMLAR[key] || null; diziActive = -1;
+    $('dizUp').disabled = $('dizDown').disabled = !dizi;
+    $('dizChips').innerHTML = diziNotes().map(n => `<button data-k="${n.k53}" style="flex-direction:column;align-items:flex-start;gap:0;padding:4px 9px">${n.perde}<small class="muted" style="font-size:11px">${n.name}</small></button>`).join('');
+    drawNeck(null, null);
+    $('neckInfo').innerHTML = dizi
+      ? `<b>${dizi.ad}</b> dizisi · karar: ${dizi.karar}. Çıkış: ${dizi.up.map(k=>P[k][2]).join(' – ')}. İniş: ${dizi.down.map(k=>P[k][2]).join(' – ')}. Bir perdeye tıkla ya da diziyi çal.`
+      : 'Bir makam dizisi seç ya da bir eser çal.';
+  }
+  $('dizSel').onchange = e => selectDizi(e.target.value);
+  $('dizUp').onclick = () => playDizi('up');
+  $('dizDown').onclick = () => playDizi('down');
+  $('dizChips').onclick = e => { const b = e.target.closest('[data-k]'); if (b) playPerde(perdeNote(Object.keys(P).find(k => P[k][0] === +b.dataset.k))); };
+  $('neck').addEventListener('click', e => { const g = e.target.closest('[data-si]'); if (g) playPerde(perdeNote(Object.keys(P).find(k => P[k][0] === +g.dataset.si))); });
+  ['scaleLen','bamSel','bamTop','showCm'].forEach(id => $(id).addEventListener('input', () => drawNeck(lastShown, lastNext)));
+  $('neck3d-toggle').onclick = () => {
+    neck3d = !neck3d;
+    $('neck3d-toggle').classList.toggle('on', neck3d);
+    $('neck3d-toggle').textContent = neck3d ? 'Ud görünümü' : 'Basit tablo';
+    // 3D modunda ayrı SVG üretilir, 2D'de orijinal #neck SVG kullanılır
+    if (!neck3d) {
+      $('neckWrap').innerHTML = '<svg id="neck" viewBox="0 0 960 284" role="img" aria-label="Ud klavyesi"></svg>';
+    }
+    drawNeck(lastShown, lastNext);
+  };
+
+  function setNow(n, next, idx){
+    lastShown = n; lastNext = next || null;
+    if (typeof idx === 'number') lastIdx = idx;
+    drawNeck(n, next || null);
+    if (!n){ ['nNote','nKoma','nHz','nCent'].forEach(id=>$(id).textContent='–'); $('fsNote').textContent = '—'; $('fsNoteSub').textContent='—'; return; }
+    $('nNote').textContent = n.name;
+    $('nKoma').textContent = komaOf(n);
+    $('nHz').textContent = freqOf(n).toFixed(1) + ' Hz';
+    const c = centsFromWestern(n);
+    $('centLbl').textContent = tuning === '12' ? 'Yuvarlanan sapma (kaybolan)' : 'Batı notasından sapma';
+    $('nCent').textContent = (c>0?'+':'') + c + ' sent';
+    // Tam ekran nota göstergesi + büyük solfej
+    $('fsNote').textContent = n.name;
+    const p = (idx !== undefined && pickedSeq[idx]) ? pickedSeq[idx] : null;
+    $('fsNoteSub').textContent = p ? `${p.s.name} teli · ${p.finger === 0 ? 'boş' : p.finger + '. parmak'} · ${freqOf(n).toFixed(1)} Hz` : freqOf(n).toFixed(1) + ' Hz';
+    updateBigSolfej(n, p);
+  }
+
+  // ---------- ses ----------
+  function ensureCtx(){
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    loadSolfejSamples();   // solfej örneklerini bir kez çöz
+  }
+  // ---------- İnsan sesiyle solfej (gömülü gerçek ses örnekleri) ----------
+  // 7 solfej hecesi (Do-Re-Mi-Fa-Sol-La-Si) gerçek telaffuzla kaydedilip OGG olarak base64 gömülüdür.
+  // Ud sesiyle AYNI Web Audio zaman çizelgesinde çalınır: senkron başlangıç kesin, telaffuz net.
+  const SOLFEJ_B64 = {Do:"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",Re:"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",Mi:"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",Fa:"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",Sol:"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",La:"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",Si:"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"};
+  function solfejAcik(){ return $('solfejSesSel').value !== 'kapali'; }
+  // Nota adını solfej hecesine indirger: "Si♭4" → "Si", "Sol5" → "Sol", "Fa#4" → "Fa".
+  function notaSolfej(name){
+    const m = (name || '').match(/^(Sol|Si|Do|Re|Mi|Fa|La)/);   // Sol, Si önce (uzun eşleşme)
+    return m ? m[1] : (name || '').replace(/[0-9♭#bâ].*$/, '');
+  }
+  function solfejHece(n){
+    if (!n || n.rest) return null;
+    if ($('solfejSesSel').value === 'kapali') return null;
+    return notaSolfej(n.name) || null;
+  }
+  // base64 OGG → AudioBuffer (ilk ses bağlamı kurulunca bir kez çözülür)
+  const solfejBuf = {};
+  let solfejYukBasladi = false;
+  function b64ToBuf(b64){ const bin = atob(b64), len = bin.length, a = new Uint8Array(len); for (let i = 0; i < len; i++) a[i] = bin.charCodeAt(i); return a.buffer; }
+  function loadSolfejSamples(){
+    if (solfejYukBasladi || !ctx) return;
+    solfejYukBasladi = true;
+    Object.keys(SOLFEJ_B64).forEach(k => {
+      try{ ctx.decodeAudioData(b64ToBuf(SOLFEJ_B64[k]), b => { solfejBuf[k] = b; }, () => {}); }catch(e){}
+    });
+  }
+  // Çalan solfej ses kaynakları (durdurmak için saklanır)
+  let solfejNodes = [];
+  function stopSolfej(){ solfejNodes.forEach(nd => { try{ nd.stop(); }catch(e){} }); solfejNodes = []; }
+  // Solfej hecesini gerçek ses örneğiyle çal: t0 anında başlar (ud ile senkron), notanın süresince.
+  function singSolfej(n, t0, dur, dest, force){
+    if (!n || n.rest) return;
+    if (!force && !solfejAcik()) return;
+    const hece = force ? notaSolfej(n.name) : solfejHece(n);
+    if (!hece) return;
+    const buf = solfejBuf[hece];
+    if (!buf){ loadSolfejSamples(); return; }   // örnek henüz çözülmediyse bu notayı atla
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    // --- Perde uyumu: örneği notanın frekansına transpoze et ---
+    // Örneklerin temel frekansı ~76 Hz (konuşma). Nota frekansı (300-700 Hz) çok daha tiz; tam
+    // transpoze "cıyak" sese yol açar. Bu yüzden notayı yaklaşık 2,5 oktav indirip (SOLFEJ_REF)
+    // örneğe yakın bir oktava hizalarız: solfej ezgiyi (perde hareketini) takip eder, doğal kalır.
+    const f = (n.freq != null) ? n.freq : freqOf(n);
+    let rate = f / 430;                      // 430 ≈ 76 Hz × ~2,5 oktav
+    if (rate > 2.1) rate = 2.1;              // aşırı tiz notada hızlanmayı sınırla
+    if (rate < 0.5) rate = 0.5;
+    src.playbackRate.value = rate;
+    const g = ctx.createGain();
+    const sdur = buf.duration / rate, VOL = 0.6;   // transpoze sonrası gerçek süre; ud ile dengeli düzey
+    g.gain.setValueAtTime(VOL, t0);
+    // Nota, hece örneğinden kısaysa sonunda yumuşakça kes (bir sonraki notaya taşmasın)
+    if (dur < sdur){
+      const fadeStart = t0 + Math.max(0.05, dur - 0.05);
+      g.gain.setValueAtTime(VOL, fadeStart);
+      g.gain.linearRampToValueAtTime(0, t0 + dur);
+    }
+    src.connect(g).connect(dest);
+    src.start(t0); src.stop(t0 + Math.min(sdur, dur) + 0.06);
+    solfejNodes.push(src);
+  }
+  // Solfej sesini sına: 7 heceyi (Do-Re-Mi-Fa-Sol-La-Si) eser yüklemeden tek tek çalar.
+  function testSolfej(){
+    ensureCtx();
+    stopSolfej();
+    const seq = [['Do',262],['Re',294],['Mi',330],['Fa',349],['Sol',392],['La',440],['Si',494]];
+    let t = ctx.currentTime + 0.12;
+    seq.forEach(([h, fr]) => {
+      singSolfej({ name: h, rest: false, freq: fr }, t, 0.55, ctx.destination, true);
+      t += 0.72;
+    });
+  }
+  $('solfejTest').onclick = testSolfej;
+
+  // ---------- Mikrofon + canlı perde tespiti (YIN) + akort ibresi ----------
+  // "Dinle → Çal → Geri bildirim" modülünün 1. adımı: öğrencinin çaldığı/söylediği sesin
+  // temel frekansını gerçek zamanlı bulur ve en yakın makam perdesine koma sapmasını ibrede gösterir.
+  function yinDetect(buf, sr, thresh = 0.12){
+    const n = buf.length, tauMax = Math.floor(n / 2);
+    const d = new Float32Array(tauMax);
+    for (let tau = 1; tau < tauMax; tau++){
+      let sum = 0;
+      for (let i = 0; i < tauMax; i++){ const diff = buf[i] - buf[i + tau]; sum += diff * diff; }
+      d[tau] = sum;
+    }
+    const cmnd = new Float32Array(tauMax); cmnd[0] = 1; let run = 0;
+    for (let tau = 1; tau < tauMax; tau++){ run += d[tau]; cmnd[tau] = run > 0 ? d[tau] * tau / run : 1; }
+    let tau = -1;
+    for (let t = 2; t < tauMax; t++){
+      if (cmnd[t] < thresh){ while (t + 1 < tauMax && cmnd[t + 1] < cmnd[t]) t++; tau = t; break; }
+    }
+    if (tau === -1){
+      let min = 1, mt = -1; for (let t = 2; t < tauMax; t++) if (cmnd[t] < min){ min = cmnd[t]; mt = t; }
+      if (min > 0.5 || mt < 0) return { freq: 0, prob: 0 }; tau = mt;
+    }
+    let better = tau;
+    if (tau > 1 && tau < tauMax - 1){
+      const s0 = cmnd[tau - 1], s1 = cmnd[tau], s2 = cmnd[tau + 1];
+      const adj = (s2 - s0) / (2 * (2 * s1 - s2 - s0)); if (isFinite(adj)) better = tau + adj;
+    }
+    return { freq: sr / better, prob: 1 - cmnd[tau] };
+  }
+  // AEU perdeleri — bir oktav (koma, dügah = 305 = La); perde adı oktav-bağımsızdır.
+  // (Gerdâniye = Rast'ın, Muhayyer = Dügâh'ın oktavı olduğu için listede tek kez tutulur.)
+  const MIC_PERDELER = [[296,'Rast'],[305,'Dügâh'],[310,'Dik Kürdî'],[313,'Segâh'],[318,'Çârgâh'],
+    [322,'Hicaz'],[327,'Nevâ'],[336,'Hüseynî'],[340,'Acem'],[344,'Eviç']];
+  let micStream = null, micSource = null, micAnalyser = null, micBuf = null, micRAF = null, micAcik = false;
+  async function micBasla(){
+    try{
+      ensureCtx();
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      micSource = ctx.createMediaStreamSource(micStream);
+      micAnalyser = ctx.createAnalyser(); micAnalyser.fftSize = 2048;
+      micSource.connect(micAnalyser);
+      micBuf = new Float32Array(micAnalyser.fftSize);
+      micAcik = true;
+      $('micView').hidden = false;
+      $('micBtn').textContent = '⏹ Durdur';
+      $('micStatus').textContent = 'Dinleniyor… udunda bir perde çal.';
+      micDongu();
+    }catch(e){
+      $('micStatus').textContent = 'Mikrofon açılamadı (' + (e.name || e.message) + '). Tarayıcı izni gerekli.';
+    }
+  }
+  function micDur(){
+    micAcik = false;
+    if (micRAF) cancelAnimationFrame(micRAF);
+    if (micStream) micStream.getTracks().forEach(t => t.stop());
+    if (micSource) try{ micSource.disconnect(); }catch(e){}
+    micStream = null;
+    $('micBtn').textContent = '🎤 Mikrofonla perde (akort)';
+    $('micStatus').textContent = 'Çaldığın ya da söylediğin sesin perdesini canlı gösterir.';
+  }
+  function micDongu(){
+    if (!micAcik) return;
+    micAnalyser.getFloatTimeDomainData(micBuf);
+    let rms = 0; for (let i = 0; i < micBuf.length; i++) rms += micBuf[i] * micBuf[i];
+    rms = Math.sqrt(rms / micBuf.length);
+    if (rms > 0.008){
+      const { freq, prob } = yinDetect(micBuf, ctx.sampleRate);
+      if (freq > 60 && freq < 1500 && prob > 0.5){
+        micGoster(freq);
+        if (recording) recData.push({ t: ctx.currentTime - recStart, koma: 305 + 53 * Math.log2(freq / 440) });
+      }
+    }
+    micRAF = requestAnimationFrame(micDongu);
+  }
+  function micGoster(f){
+    const k = 305 + 53 * Math.log2(f / 440);        // mutlak koma
+    let kk = k; while (kk < 296) kk += 53; while (kk >= 349) kk -= 53;  // [296,349) tek oktav penceresi
+    let perde = '', pk = 0, bd = 1e9;
+    for (const [kc, ad] of MIC_PERDELER){ const dd = Math.abs(kk - kc); if (dd < bd){ bd = dd; perde = ad; pk = kc; } }
+    const dev = kk - pk;                            // en yakın perdeden koma sapması
+    $('micHz').textContent = f.toFixed(1) + ' Hz';
+    $('micNote').textContent = 'en yakın perde: ' + perde;
+    $('micDev').textContent = Math.abs(dev) < 0.5 ? '✓ tam' : (dev > 0 ? '+' : '') + dev.toFixed(1) + ' koma';
+    $('micDev').style.color = Math.abs(dev) < 1 ? '#2ecc71' : Math.abs(dev) < 2.5 ? '#f39c12' : '#e74c3c';
+    const pct = 50 + Math.max(-3, Math.min(3, dev)) / 3 * 50;   // ±3 koma skala
+    $('micNeedle').style.left = pct + '%';
+  }
+  $('micBtn').onclick = () => micAcik ? micDur() : micBasla();
+
+  // ---------- Metronom + çalışma temposu (kademeli BPM) ----------
+  const BPM_LIST = [40, 50, 60, 70, 80, 90, 100];
+  let siraBpm = 50;                                   // varsayılan: yavaş başla
+  function renderBpmChips(){
+    $('bpmChips').innerHTML = BPM_LIST.map(b => `<button class="bpmChip${b === siraBpm ? ' on' : ''}" data-bpm="${b}">${b}</button>`).join('');
+  }
+  $('bpmChips').onclick = e => {
+    const b = e.target.closest('[data-bpm]'); if (!b) return;
+    siraBpm = +b.dataset.bpm; renderBpmChips();
+    if (notes.length){
+      const wasPlaying = playing, idx = Math.max(0, lastActive);
+      if (playing) stop();
+      uygulaTempo(); computeMeasures();
+      if ($('tabStrip').classList.contains('on')) renderStrip();
+      drawRoll(lastActive >= 0 ? lastActive : -1);
+      syncFsTempo();
+      if (wasPlaying) play(idx);
+    }
+  };
+  renderBpmChips();
+  // Look-ahead zamanlayıcılı metronom (Web Audio ile kararlı tık)
+  let metOn = false, metTimer = null, metNext = 0, metBeat = 0;
+  function metTik(t, accent){
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'square'; o.frequency.value = accent ? 1760 : 1100;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(accent ? 0.35 : 0.22, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.06);
+  }
+  function metScheduler(){
+    if (!metOn) return;
+    const beatSur = 60 / siraBpm;
+    while (metNext < ctx.currentTime + 0.25){ metTik(metNext, metBeat % 4 === 0); metNext += beatSur; metBeat++; }
+    metTimer = setTimeout(metScheduler, 40);
+  }
+  function metStart(){ ensureCtx(); metOn = true; metBeat = 0; metNext = ctx.currentTime + 0.12; metScheduler(); }
+  function metStop(){ metOn = false; if (metTimer) clearTimeout(metTimer); }
+
+  // ---------- Kayıt + değerlendirme ----------
+  // Öğrenci aktif ölçüyü seçili tempoda çalar; mikrofon perde dizisini kaydeder, sonra nota
+  // segmentlerine bölünüp beklenen ölçü notalarıyla karşılaştırılır (perde + ritim/sayı).
+  let recording = false, recData = [], recStart = 0;
+  async function recBasla(){
+    if (!micAcik) await micBasla();
+    if (!micAcik) return;                 // mikrofon izni yoksa
+    recData = []; recording = true; recStart = ctx.currentTime;
+    $('recBtn').textContent = '⏹ Durdur ve değerlendir';
+    $('recStatus').textContent = 'Kaydediliyor… metronoma uyarak çal.';
+    $('recResult').hidden = true;
+    metStart();                           // seçili BPM'de tempo referansı
+  }
+  function recBitir(){
+    recording = false; metStop();
+    $('recBtn').textContent = '🔴 Kaydet ve değerlendir';
+    $('recStatus').textContent = 'Değerlendiriliyor…';
+    analizEt();
+  }
+  // Perde dizisini kararlı nota segmentlerine böl (ardışık, birbirine yakın komalar bir nota)
+  function segmentle(data){
+    const segs = []; let cur = null;
+    for (const p of data){
+      if (!cur || Math.abs(p.koma - cur.ort) > 1.8){
+        if (cur && cur.n >= 4) segs.push(cur);
+        cur = { sum: p.koma, n: 1, ort: p.koma, t0: p.t, t1: p.t };
+      } else { cur.sum += p.koma; cur.n++; cur.ort = cur.sum / cur.n; cur.t1 = p.t; }
+    }
+    if (cur && cur.n >= 4) segs.push(cur);
+    return segs;
+  }
+  // İki koma değeri arasındaki oktav-bağımsız farkı [-26.5, 26.5] koma aralığında verir
+  function komaFark(a, b){ let d = a - b; d = ((d % 53) + 53 + 26.5) % 53 - 26.5; return d; }
+  function analizEt(){
+    const segs = segmentle(recData);
+    let hedef = [];
+    if (notes.length && measures.length > 1){
+      const m = (learnMode && stepIdx >= 0) ? currentMeasure(stepIdx) : 0;
+      hedef = notes.slice(measures[m], measures[m + 1]).filter(n => !n.rest);
+    }
+    if (!hedef.length){
+      // Eser/ölçü yoksa: yalnızca çalınan perdeleri listele
+      if (!segs.length){ $('recResult').innerHTML = '<div class="muted">Ses algılanamadı. Mikrofona daha yakın, net çal.</div>'; $('recResult').hidden = false; $('recStatus').textContent = ''; return; }
+      let rows = segs.map(s => { const kk = ((Math.round(s.ort) - 296) % 53 + 53) % 53 + 296; let p = '', bd = 1e9; for (const [kc, ad] of MIC_PERDELER){ const dd = Math.abs(kk - kc); if (dd < bd){ bd = dd; p = ad; } } return `<tr><td>${p}</td><td>${(s.t1 - s.t0).toFixed(2)} sn</td></tr>`; }).join('');
+      $('recResult').innerHTML = `<div style="font-weight:700;margin-bottom:4px">Çaldığın perdeler:</div><table>${rows}</table><div class="muted" style="margin-top:6px">Perde doğruluğu için soldan bir eser seçip Öğren moduyla bir ölçü seç.</div>`;
+      $('recResult').hidden = false; $('recStatus').textContent = 'Hazır.'; return;
+    }
+    // Sıralı eşleştirme: i. segment ↔ i. beklenen nota
+    let rows = '', ok = 0;
+    for (let i = 0; i < hedef.length; i++){
+      const h = hedef[i], hk = komaOf(h), ad = notaSolfej(h.name);
+      const s = segs[i];
+      if (!s){ rows += `<tr><td>${ad}</td><td class="rBad">çalınmadı</td></tr>`; continue; }
+      const dev = komaFark(s.ort, hk), a = Math.abs(dev);
+      const cls = a < 1 ? 'rOk' : a < 2.5 ? 'rNear' : 'rBad';
+      const txt = a < 1 ? '✓ tam' : (dev > 0 ? '+' : '') + dev.toFixed(1) + ' koma ' + (dev > 0 ? 'tiz' : 'pes');
+      if (a < 2.5) ok++;
+      rows += `<tr><td>${ad}</td><td class="${cls}">${txt}</td></tr>`;
+    }
+    const oran = ok / hedef.length;
+    let html = `<div style="font-weight:700;margin-bottom:4px">Sonuç: ${hedef.length} notadan ${ok}'i yeterli perdede</div><table>${rows}</table>`;
+    if (segs.length !== hedef.length) html += `<div class="muted" style="margin-top:6px">${hedef.length} nota beklenirken ${segs.length} ayrı ses algılandı — fazla/eksik nota ya da ritim kayması olabilir.</div>`;
+    if (oran >= 0.8){
+      const idx = BPM_LIST.indexOf(siraBpm);
+      html += idx < BPM_LIST.length - 1
+        ? `<div class="rOk" style="margin-top:8px">👏 Güzel! Bir üst tempoya geç: <b>${BPM_LIST[idx + 1]} BPM</b>.</div>`
+        : `<div class="rOk" style="margin-top:8px">👏 En yüksek tempoda da başardın!</div>`;
+    } else {
+      html += `<div class="rNear" style="margin-top:8px">Aynı tempoda biraz daha çalış, sonra tekrar dene.</div>`;
+    }
+    $('recResult').innerHTML = html; $('recResult').hidden = false;
+    $('recStatus').textContent = 'Değerlendirme hazır.';
+  }
+  $('recBtn').onclick = () => recording ? recBitir() : recBasla();
+
+  // Telli saz sesi: Karplus-Strong. Tamponun perdesi tam sayı gecikmeyle sınırlı olduğu için,
+  // üretilen sesin gerçek perdesi hesaplanıp playbackRate ile istenen frekansa birebir oturtulur (koma hassasiyeti korunur).
+  const ksCache = new Map();
+  function ksBuffer(freq){
+    const key = Math.round(freq * 100);
+    if (ksCache.has(key)) return ksCache.get(key);
+    const sr = ctx.sampleRate, N = Math.max(8, Math.floor(sr / freq + 0.5)), f0 = sr / (N - 0.5); // bu döngüde periyot N − 0,5 örnek
+    const len = Math.floor(sr * 2.2), buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+    const ring = new Float32Array(N); let prev = 0;
+    for (let i = 0; i < N; i++){ const r = Math.random() * 2 - 1; ring[i] = 0.6 * r + 0.4 * prev; prev = ring[i]; }
+    const decay = 0.9965;
+    for (let i = 0; i < len; i++){
+      const j = i % N, y = ring[j];
+      d[i] = y * 0.45;
+      ring[j] = decay * 0.5 * (y + ring[(j + 1) % N]);
+    }
+    const out = {buf, rate: freq / f0};
+    ksCache.set(key, out); return out;
+  }
+  function pluck(freq, t0, dur, dest){
+    const {buf, rate} = ksBuffer(freq);
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = buf; src.playbackRate.value = rate;
+    f.type = 'lowpass'; f.frequency.value = 3200;
+    src.connect(f).connect(g).connect(dest);
+    const end = t0 + Math.max(0.06, dur * 0.96);
+    g.gain.setValueAtTime(1, t0);
+    g.gain.setTargetAtTime(0, end - 0.02, 0.015);
+    src.start(t0); src.stop(end + 0.1);
+  }
+  function tone(freq, t0, dur, dest){
+    if ($('sndSel').value === 'ud') return pluck(freq, t0, dur, dest);
+
+    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o1.type = 'triangle'; o2.type = 'sine';
+    o1.frequency.value = freq; o2.frequency.value = freq * 2;
+    const g2 = ctx.createGain(); g2.gain.value = 0.15;
+    f.type = 'lowpass'; f.frequency.value = 2400;
+    o1.connect(f); o2.connect(g2).connect(f); f.connect(g).connect(dest);
+    const end = t0 + Math.max(0.05, dur * 0.94);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(0.28, t0 + 0.025);
+    g.gain.setTargetAtTime(0.2, t0 + 0.03, 0.15);
+    g.gain.setTargetAtTime(0, end - 0.03, 0.02);
+    o1.start(t0); o2.start(t0); o1.stop(end + 0.1); o2.stop(end + 0.1);
+  }
+  const speed = () => $('tempo').value / 100;
+
+  function play(from = 0){
+    if (!notes.length) return;
+    ensureCtx();
+    stopSolfej();                        // önceki solfej seslerini temizle
+    master = ctx.createGain(); master.connect(ctx.destination);
+    startIdx = from; startAt = ctx.currentTime + 0.08;
+    const base = notes[from].t, sp = speed();
+    for (let i = from; i < notes.length; i++){
+      const n = notes[i]; if (n.rest) continue;
+      tone(freqOf(n), startAt + (n.t - base)/sp, n.dur/sp, master);
+      // Solfej peşin zamanlanmaz; her nota çalındığında tick() içinde o an üretilir (düğüm yığılmasını önler).
+    }
+    playing = true; $('playBtn').disabled = true; $('stopBtn').disabled = false;
+    $('fsPlayBtn').disabled = true; $('fsStopBtn').disabled = false;
+    tick();
+  }
+  function stop(){
+    if (master){ try{ master.disconnect(); }catch(e){} master = null; }
+    stopSolfej();
+    playing = false; cancelAnimationFrame(raf);
+    lastActive = -1; lastIdx = -1;
+    $('playBtn').disabled = false; $('stopBtn').disabled = true;
+    $('fsPlayBtn').disabled = false; $('fsStopBtn').disabled = true;
+    document.querySelectorAll('#lyrics .on').forEach(s=>s.classList.remove('on'));
+    document.querySelectorAll('#tabStripInner .sn.on').forEach(s=>s.classList.remove('on'));
+    updateFsTime();
+  }
+  let lastActive = -1, lastLyric = null;
+  function tick(){
+    if (!playing) return;
+    const el = (ctx.currentTime - startAt) * speed() + notes[startIdx].t;
+    let i = notes.findIndex((n,j)=> j>=startIdx && el >= n.t && el < n.t + n.dur);
+    if (el >= notes.at(-1).t + notes.at(-1).dur){ stop(); drawRoll(-1); return; }
+    if (i !== lastActive && i >= 0){
+      lastActive = i; drawRoll(i); updateStrip(i); updateFsTime();
+      if (!notes[i].rest){ const nx = notes.slice(i + 1).find(x => !x.rest); setNow(notes[i], nx, i); singSolfej(notes[i], ctx.currentTime + 0.01, notes[i].dur / speed(), master || ctx.destination); }
+      let li = i; while (li >= 0 && !(notes[li].soz && notes[li].soz !== '.')) li--;
+      const sp = document.querySelector(`#lyrics [data-i="${li}"]`);
+      if (sp !== lastLyric){ lastLyric && lastLyric.classList.remove('on'); sp && sp.classList.add('on'); lastLyric = sp; }
+    }
+    raf = requestAnimationFrame(tick);
+  }
+
+  $('playBtn').onclick = () => play(0);
+  $('stopBtn').onclick = () => { stop(); drawRoll(-1); };
+  // Tam ekran kontrolleri — asıl play/stop/tempo'yu çağır
+  $('fsPlayBtn').onclick = () => play(0);
+  $('fsStopBtn').onclick = () => { stop(); drawRoll(-1); };
+  $('fsTempo').oninput = () => { $('tempo').value = $('fsTempo').value; $('tempoV').textContent = '%' + $('tempo').value; syncFsTempo(); };
+  $('fsBtn').onclick = enterFs;
+  $('fsExit').onclick = exitFs;
+  // Öğren mod kontrolleri
+  $('learnBtn').onclick = () => learnMode ? exitLearn() : enterLearn();
+  $('stepPrev').onclick = () => {
+    if (!learnMode || stepIdx < 0) return;
+    clearPlay3x();
+    let i = stepIdx - 1;
+    while (i >= 0 && notes[i].rest) i--;
+    if (i >= 0) stepTo(i, true);
+  };
+  $('stepNext').onclick = () => {
+    if (!learnMode || stepIdx < 0) return;
+    clearPlay3x();
+    let i = stepIdx + 1;
+    while (i < notes.length && notes[i].rest) i++;
+    if (i < notes.length) stepTo(i, true);
+  };
+  $('stepRepeat').onclick = () => { if (learnMode && stepIdx >= 0){ clearPlay3x(); stepPlayOne(notes[stepIdx]); } };
+  $('step3x').onclick = () => { if (learnMode && stepIdx >= 0) play3xMeasure(); };
+  document.addEventListener('keydown', e => {
+    const inFs = document.body.classList.contains('fs');
+    if (e.key === 'Escape' && inFs && !modal.classList.contains('on')) { exitFs(); return; }
+    if (!inFs || e.target !== document.body) return;
+    if (learnMode){
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); $('stepNext').click(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); $('stepPrev').click(); }
+      else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); $('stepRepeat').click(); }
+      else if (e.key === '3') { e.preventDefault(); $('step3x').click(); }
+      else if (e.code === 'Space') { e.preventDefault(); $('stepNext').click(); }
+    } else {
+      if (e.code === 'Space') { e.preventDefault(); playing ? stop() : play(lastActive >= 0 ? lastActive : 0); }
+    }
+  });
+  // Şeride tıklayınca o notadan başla
+  $('tabStripInner').onclick = e => {
+    const d = e.target.closest('[data-i]'); if (!d) return;
+    const i = +d.dataset.i;
+    stop(); updateStrip(i); play(i);
+  };
+  // Pencere boyutu değişirse padding'i güncelle
+  let stripResizeT;
+  window.addEventListener('resize', () => {
+    clearTimeout(stripResizeT);
+    stripResizeT = setTimeout(() => { if (notes.length){ renderStrip(); if (lastActive >= 0) updateStrip(lastActive); } }, 150);
+  });
+  $('tempo').oninput = () => { $('tempoV').textContent = '%' + $('tempo').value; syncFsTempo(); };
+  $('tuning').onclick = e => {
+    const b = e.target.closest('[data-t]'); if (!b) return;
+    tuning = b.dataset.t;
+    document.querySelectorAll('#tuning button').forEach(x=>x.classList.toggle('on', x===b));
+    if (notes.length){ renderScale(); drawNeck(lastShown, lastNext); const was = playing; stop(); if (was) play(Math.max(0,lastActive)); }
+  };
+  drawNeck(null, null);
+  matchMedia('(prefers-color-scheme: dark)').onchange = () => notes.length && drawRoll(lastActive);
+
+  // ---------- Tam Ekran Çalışma Modu ----------
+  let learnMode = false, stepIdx = -1;
+  function enterFs(){
+    document.body.classList.add('fs');
+    $('fsTitle').textContent = current ? (current.eser || current.file.name) : '—';
+    $('fsSub').textContent = current ? `${current.makam} · hız %${$('tempo').value}` : '—';
+    syncFsTempo();
+    updateFsTime();
+    setTimeout(() => notes.length && renderStrip(), 50);
+  }
+  function exitFs(){
+    if (learnMode) exitLearn();
+    document.body.classList.remove('fs');
+    setTimeout(() => notes.length && renderStrip(), 50);
+  }
+  function syncFsTempo(){
+    $('fsTempo').value = $('tempo').value;
+    $('fsTempoV').textContent = '%' + $('tempo').value;
+    if (current){
+      const uu = current.usul || '—';
+      const ug = usulGosterim(current.usul);
+      $('fsSub').textContent = `${current.makam} · ${uu} (${ug}) · ${olcuToplam()} ölçü · ${siraBpm} BPM`;
+    }
+  }
+  function updateFsTime(){
+    if (!notes.length){ $('fsTime').textContent = '0:00 / 0:00'; return; }
+    const total = notes.at(-1).t + notes.at(-1).dur;
+    const cur = (lastActive >= 0 && notes[lastActive]) ? notes[lastActive].t : 0;
+    $('fsTime').textContent = `${fmtTime(cur)} / ${fmtTime(total)}`;
+  }
+  function updateBigSolfej(n, pick){
+    if (!n){ $('bsName').textContent = '—'; $('bsSub').textContent = 'bir eser seç ve ▶ ya da Öğren moduyla başla'; return; }
+    $('bsName').textContent = n.name;
+    const fgColor = ['#6b665d','#2ecc71','#3498db','#9b59b6','#e67e22'];
+    const fgHtml = pick ? `<span class="big-fg" style="background:${fgColor[pick.finger]}">${pick.finger === 0 ? '○' : pick.finger}</span>` : '';
+    const telInfo = pick ? `${pick.s.name} teli · ${pick.kolon === 0 ? 'boş' : pick.kolon + '. kolon'}` : '';
+    $('bsSub').innerHTML = `${fgHtml}<span>${telInfo}</span><span style="color:var(--muted)">${freqOf(n).toFixed(1)} Hz</span>`;
+  }
+  // ---------- Öğren Modu ----------
+  function enterLearn(){
+    stop(); learnMode = true;
+    document.body.classList.add('learn');
+    $('learnBtn').textContent = '📚 Öğrenme AÇIK';
+    // İlk ses çıkaran notaya git
+    const first = notes.findIndex(n => !n.rest);
+    stepTo(first >= 0 ? first : 0, true);
+  }
+  function exitLearn(){
+    clearPlay3x();
+    stopSolfej();
+    learnMode = false; stepIdx = -1;
+    document.body.classList.remove('learn');
+    $('learnBtn').textContent = '📚 Öğren';
+    $('stepCount').textContent = '— / —';
+  }
+  function stepTo(i, playSound){
+    if (!notes.length) return;
+    i = Math.max(0, Math.min(notes.length - 1, i));
+    // Sus ise en yakın sesi bul
+    if (notes[i].rest){
+      let j = i;
+      while (j < notes.length && notes[j].rest) j++;
+      if (j < notes.length) i = j;
+      else {
+        j = i;
+        while (j >= 0 && notes[j].rest) j--;
+        if (j >= 0) i = j;
+      }
+    }
+    stepIdx = i; lastIdx = i; lastActive = i;
+    const n = notes[i], nx = notes.slice(i + 1).find(x => !x.rest);
+    setNow(n, nx, i);
+    updateStrip(i); updateFsTime();
+    const m = currentMeasure(i);
+    $('stepCount').textContent = `Ölçü ${m + 1}/${olcuToplam()}`;
+    if (playSound) stepPlayOne(n);
+  }
+  function stepPlayOne(n){
+    ensureCtx();
+    const t0 = ctx.currentTime + 0.03, d = 0.9;
+    tone(freqOf(n), t0, d, ctx.destination);       // ud sesi
+    singSolfej(n, t0, d, ctx.destination);         // solfej — aynı t0, aynı süre → tam senkron
+  }
+  function stepPlayN(n, count){
+    ensureCtx();
+    const step = 0.7;
+    for (let k = 0; k < count; k++){
+      tone(freqOf(n), ctx.currentTime + 0.02 + k * step, step * 0.9, ctx.destination);
+    }
+  }
+  // ---------- Ölçü sınırları ----------
+  // Türk Musikisi usul tablosu — bir ölçünün Pay/Payda toplam değeri.
+  // Her usulün "pay/payda" vuruş değeri (örn. Aksak = 9/8 = 1.125).
+  const USUL_OLCU = {
+    // Küçük usuller
+    'nimsofyan': 2/4,
+    'sofyan': 4/4,
+    'turkaksagi': 5/8,
+    'semai': 3/4,
+    'yuruksemai': 6/8,
+    'devrihindi': 7/8,
+    'devrituran': 7/8,
+    'duyek': 8/8,
+    'ciftduyek': 16/8,
+    'aksak': 9/8,
+    'aksaksemai': 10/8,
+    'curcuna': 10/16,
+    'oynak': 9/16,
+    'raksaksagi': 9/4,
+    'nimdevir': 7/4,
+    // Büyük usuller — pedagojik olarak bölünür
+    'muhammes': 32/4,
+    'hafif': 32/4,
+    'berefsan': 32/4,
+    'nimhafif': 16/4,
+    'fahte': 20/4,
+    'nimfahte': 10/4,
+    'cenber': 24/4,
+    'cember': 24/4,
+    'devrikebir': 28/4,
+    'devrirevan': 14/4,
+    'evsat': 26/4,
+    'nimevsat': 13/4,
+    'fer': 16/4,
+    'frenkcin': 14/4,
+    'lenkfahte': 20/4,
+    'nimsakil': 24/4,
+    'sakil': 48/4,
+    'zencir': 120/4,
+    'darbifetih': 88/4,
+    'darbfeth': 88/4,
+    'nimdarbifetih': 44/4,
+    'remel': 28/4,
+  };
+  // Usul isminden pay/payda değeri. Alt çizgi ve boşluk normalize edilir.
+  function usulOlcuDegeri(usul){
+    if (!usul) return null;
+    const k = usul.toLowerCase().trim().replace(/[_\s\-]/g, '');
+    return USUL_OLCU[k] !== undefined ? USUL_OLCU[k] : null;
+  }
+  // Usul görünen ad (örn. "aksak" → "9/8", "muhammes" → "32/4")
+  function usulGosterim(usul){
+    const v = usulOlcuDegeri(usul);
+    if (v === null) return '?';
+    // Pay/Payda'yı güzel göster
+    for (const payda of [4, 8, 16]){
+      const pay = Math.round(v * payda);
+      if (Math.abs(v - pay / payda) < 0.001) return `${pay}/${payda}`;
+    }
+    return v.toFixed(3);
+  }
+  // Pedagojik ölçü hedefi — büyük usuller için böl (bir ölçü çok uzun olmasın)
+  function pedagojikOlcu(usul){
+    const olcu = usulOlcuDegeri(usul);
+    if (olcu === null) return 1.0;  // bilinmeyen usul → 4/4 varsayımı
+    if (olcu >= 8) return olcu / 4;   // ÇOK büyük (Muhammes, Sakil, Darb-ı Fetih…) → çeyreği
+    if (olcu >= 4) return olcu / 2;   // Büyük (Fahte, Çenber, Devrikebir…) → yarısı
+    return olcu;                       // Küçük (Aksak, Semai, Düyek…) → tam ölçü
+  }
+  let measures = [];
+  function computeMeasures(){
+    measures = [];
+    if (!notes.length) return;
+    const usul = current ? current.usul : '';
+    const TARGET = pedagojikOlcu(usul);
+    let acc = 0;
+    measures.push(0);
+    let anyRhythm = false;
+    for (let i = 0; i < notes.length; i++){
+      const n = notes[i];
+      const v = (n.pay && n.payda) ? n.pay / n.payda : 0;
+      if (v > 0) anyRhythm = true;
+      acc += v;
+      if (acc >= TARGET - 0.005){
+        acc -= TARGET;
+        if (i + 1 < notes.length) measures.push(i + 1);
+      }
+    }
+    measures.push(notes.length);
+    // Fallback: Pay/Payda yoksa 8-nota blokları
+    if (!anyRhythm || measures.length < 3){
+      measures = [];
+      for (let i = 0; i < notes.length; i += 8) measures.push(i);
+      measures.push(notes.length);
+    }
+  }
+  function currentMeasure(i){
+    for (let m = measures.length - 2; m >= 0; m--){
+      if (i >= measures[m]) return m;
+    }
+    return 0;
+  }
+  function olcuToplam(){ return Math.max(1, measures.length - 1); }
+  // 3× — Aktif ölçüyü 3 defa çal, ardından sonraki ölçünün ilk 3 ses çıkaran notasını çal (geçiş alıştırması).
+  // Ses + görsel akış birlikte ilerler; her çalışta klavye ve şerit canlı güncellenir.
+  let play3xTimers = [];
+  function clearPlay3x(){ play3xTimers.forEach(clearTimeout); play3xTimers = []; stopSolfej(); }
+  function play3xMeasure(){
+    if (!notes.length || stepIdx < 0 || !measures.length) return;
+    clearPlay3x();
+    ensureCtx();
+    const m = currentMeasure(stepIdx);
+    const start = measures[m], end = measures[m + 1];
+    const nextStart = m + 2 <= measures.length - 1 ? measures[m + 1] : null;
+    const nextEnd = nextStart !== null ? measures[m + 2] : null;
+    const sp = speed();
+    let t = ctx.currentTime + 0.08;
+    const t0UI = Date.now() + 80;  // UI başlangıcı (ms)
+    const scheduleUI = (ms_delay, i) => {
+      play3xTimers.push(setTimeout(() => {
+        if (!learnMode) return;
+        stepIdx = i; lastIdx = i; lastActive = i;
+        const n = notes[i], nx = notes.slice(i + 1).find(x => !x.rest);
+        setNow(n, nx, i); updateStrip(i);
+        singSolfej(n, ctx.currentTime + 0.01, n.dur / sp, ctx.destination);   // solfej o an üretilir
+      }, ms_delay));
+    };
+    // Ölçüyü 3 defa çal
+    for (let rep = 0; rep < 3; rep++){
+      $('stepCount').textContent = `Ölçü ${m + 1} · ${rep + 1}/3`;
+      const captRep = rep, measNum = m + 1;
+      play3xTimers.push(setTimeout(() => {
+        if (learnMode) $('stepCount').textContent = `Ölçü ${measNum} · ${captRep + 1}/3`;
+      }, (t - ctx.currentTime) * 1000));
+      for (let j = start; j < end; j++){
+        const n = notes[j];
+        const dur = n.dur / sp;
+        if (!n.rest){
+          tone(freqOf(n), t, dur * 0.95, ctx.destination);
+          scheduleUI((t - ctx.currentTime) * 1000, j);
+        }
+        t += dur;
+      }
+      t += 0.3;  // ölçü arası küçük mola
+    }
+    // Sonraki ölçünün ilk 3 ses çıkaran notası (geçiş önizlemesi)
+    if (nextStart !== null){
+      play3xTimers.push(setTimeout(() => {
+        if (learnMode) $('stepCount').textContent = `Ölçü ${m + 2} · geçiş önizleme`;
+      }, (t - ctx.currentTime) * 1000));
+      let played = 0, j = nextStart;
+      while (j < nextEnd && played < 3){
+        const n = notes[j];
+        const dur = n.dur / sp;
+        if (!n.rest){
+          tone(freqOf(n), t, dur * 0.95, ctx.destination);
+          scheduleUI((t - ctx.currentTime) * 1000, j);
+          played++;
+        }
+        t += dur;
+        j++;
+      }
+    }
+    // Bitince sayaç güncellensin
+    play3xTimers.push(setTimeout(() => {
+      if (learnMode && stepIdx >= 0){
+        const mm = currentMeasure(stepIdx);
+        $('stepCount').textContent = `Ölçü ${mm + 1}/${olcuToplam()}`;
+      }
+    }, (t - ctx.currentTime) * 1000 + 100));
+  }
+
+  // ---------- 3D Ud modalı ----------
+  // Sketchfab: Arabic Oud by wasimelsadi (0b0747e9086245f5bbf499e88da9c9d8)
+  const UD_EMBED = 'https://sketchfab.com/models/0b0747e9086245f5bbf499e88da9c9d8/embed?autostart=0&ui_theme=dark&ui_infos=0&ui_watermark=0';
+  const modal = $('udModal'), frame = $('udFrame');
+  const openUd = () => { frame.src = UD_EMBED; modal.classList.add('on'); };
+  const closeUd = () => { modal.classList.remove('on'); setTimeout(() => frame.src = '', 200); };
+  $('udBtn').onclick = openUd;
+  modal.querySelector('.close').onclick = closeUd;
+  modal.onclick = e => { if (e.target === modal) closeUd(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('on')) closeUd(); });
+})();
+</script>
+</body>
+</html>

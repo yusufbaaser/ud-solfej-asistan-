@@ -1,0 +1,2 @@
+Örnek SymbTr eser dosyalarını (.txt) bu klasöre koyabilirsin.
+Uygulamada soldaki panelden bu dosyalar yüklenir.
