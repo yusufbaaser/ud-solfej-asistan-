@@ -252,7 +252,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
       <label><input id="showCm" type="checkbox"> Ölçü (cm) göster</label>
       <button id="neck3d-toggle" class="on">Ud görünümü</button>
       <label>Ses <select id="sndSel"><option value="ud">Telli saz (ud benzeri)</option><option value="basit">Basit sentez</option></select></label>
-      <label title="Notaları insan sesiyle solfej olarak okur. Ud sesi ezgiyi çalarken insan sesi nota adını (Do, Re, Mi…) söyler; işaret ve oktav okunmaz, hocanın solfej söylemesi gibi.">Solfej sesi <select id="solfejSesSel"><option value="kapali">Kapalı</option><option value="nota">Açık — insan sesi</option><option value="sentez">Açık — sentez ses</option></select></label>
+      <label title="Notaları insan sesiyle solfej olarak okur. Ud sesi ezgiyi çalarken insan sesi nota adını (Do, Re, Mi…) söyler; işaret ve oktav okunmaz, hocanın solfej söylemesi gibi.">Solfej sesi <select id="solfejSesSel"><option value="kapali">Kapalı</option><option value="nota">Açık — insan sesi</option><option value="nota2">Açık — insan sesi (iyileştirilmiş)</option><option value="sentez">Açık — sentez ses</option></select></label>
       <button id="solfejTest" type="button" title="Seçili eserin ilk ölçülerini ud + solfej ile çalar. Eser seçili değilse Do-Re-Mi-Fa-Sol-La-Si dizisini söyler.">♪ Solfeji dene</button>
     </div>
     <div id="dizChips" class="row" style="margin-top:8px"></div>
@@ -1208,6 +1208,80 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     solfejNodes.push(src, lfo);
     return true;
   }
+  // --- İnsan sesi (iyileştirilmiş): AYNI örnekler, daha doğal söyleyiş ---
+  // insanSolfej'e dokunmaz; menüde "insan sesi (iyileştirilmiş)" seçilince bu çalışır. Farklar:
+  //  1) Perde eğrisi: ünlü ~40 sent aşağıdan başlar, ~70 ms'de perdeye oturur (şarkıcı kayışı);
+  //     uzun notada ±30 sent, ~5,5 Hz vibrato; çok yavaş, ±6 sentlik perde sürüklenmesi.
+  //     Perde yine makam perdesine koma hassas oturur: eğri yalnızca geçişte ve vibrato çevresinde.
+  //  2) Bitiş: üstel sönüş + sonda ~25 sent düşüş (kesilmiş gibi değil, bırakılmış gibi biter).
+  //  3) EQ: 80 Hz altı kesilir, ~2,8 kHz "şarkıcı formantı" +4 dB (konuşma sesinde zayıf).
+  const solfejEQ = new WeakMap();
+  function insanEQ(dest){
+    let e = solfejEQ.get(dest);
+    if (!e){
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 80; hp.Q.value = -3;   // Q dB cinsinden: -3 dB ≈ Butterworth (düz)
+      const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 2800; pk.Q.value = 1; pk.gain.value = 4;
+      // EQ tepe değeri ~0,6 → ~0,78'e çıkarıyor; ud ile toplanınca taşmasın diye eski tepeye (≈0,6) geri çek
+      const kirp = ctx.createGain(); kirp.gain.value = 0.8;
+      hp.connect(pk).connect(kirp).connect(dest); e = hp; solfejEQ.set(dest, e);
+    }
+    return e;
+  }
+  function insanSolfej2(hece, f, t0, dur, dest){
+    const aday = Object.keys(SOLFEJ_INSAN).filter(k => SOLFEJ_INSAN[k].h === hece && insanBuf[k]);
+    if (!aday.length) return false;
+    const fs = aday.map(k => SOLFEJ_INSAN[k].f), lo = Math.min(...fs), hi = Math.max(...fs);
+    f /= 2;
+    while (f > hi * 1.19) f /= 2;
+    while (f < lo / 1.19) f *= 2;
+    let k = aday[0];
+    for (const a of aday) if (Math.abs(Math.log(f / SOLFEJ_INSAN[a].f)) < Math.abs(Math.log(f / SOLFEJ_INSAN[k].f))) k = a;
+    const s = SOLFEJ_INSAN[k], rate = f / s.f, sent = x => Math.pow(2, x / 1200);
+    const src = ctx.createBufferSource(); src.buffer = insanBuf[k];
+    src.loop = true; src.loopStart = s.ls; src.loopEnd = s.le;
+    let bas = t0 + 0.025 - s.u / rate, ofs = 0;
+    const now = ctx.currentTime;
+    if (bas < now){ ofs = (now - bas) * rate; bas = now; }
+    const end = t0 + Math.max(0.12, dur * 0.95);
+    const rel = Math.min(0.12, Math.max(0.04, dur * 0.25));
+    const vU = Math.max(bas, t0 + 0.025);              // ünlü başı (vuruşa oturur)
+    const sb = Math.max(end - rel, bas + 0.006);       // sönüş başı
+    // 1) Perde eğrisi (playbackRate otomasyonu)
+    const kayis = dur < 0.2 ? 20 : 40;                  // kısa notada daha az kayış
+    const tK = Math.max(0.01, Math.min(0.07, (sb - vU) * 0.5));
+    const P = src.playbackRate;
+    P.value = rate * sent(-kayis);                      // k-rate: ilk (yarım) blok da doğru hızla başlasın
+    P.setValueAtTime(rate * sent(-kayis), bas);
+    P.setValueAtTime(rate * sent(-kayis), vU);
+    P.linearRampToValueAtTime(rate, vU + tK);
+    if (sb > vU + tK) P.setValueAtTime(rate, sb);
+    P.linearRampToValueAtTime(rate * sent(-25), Math.max(end, vU + tK + 0.01));
+    const vib = ctx.createOscillator(), vibG = ctx.createGain();
+    vib.frequency.value = 5.3 + Math.random() * 0.5;
+    const vBas = vU + 0.2;
+    vibG.gain.setValueAtTime(0, bas);
+    if (sb - vBas > 0.1){
+      const tam = Math.min(sb, vBas + 0.3);
+      vibG.gain.setValueAtTime(0, vBas);
+      vibG.gain.linearRampToValueAtTime(rate * (sent(30) - 1) * (tam - vBas) / 0.3, tam);
+    }
+    const dr = ctx.createOscillator(), drG = ctx.createGain();
+    dr.frequency.value = 0.5 + Math.random() * 0.6;
+    drG.gain.value = rate * (sent(6) - 1);
+    vib.connect(vibG).connect(P);
+    dr.connect(drG).connect(P);
+    // 2) Genlik: hızlı giriş, üstel sönüş
+    const g = ctx.createGain(), G = g.gain;
+    G.setValueAtTime(0, bas); G.linearRampToValueAtTime(INSAN_VOL, bas + 0.005);
+    G.setValueAtTime(INSAN_VOL, sb); G.setTargetAtTime(0, sb, rel / 4);
+    const bit = sb + rel * 1.6;
+    // 3) EQ (ortak, çıkış başına bir kez kurulur)
+    src.connect(g).connect(insanEQ(dest));
+    src.start(bas, ofs); src.stop(bit);
+    vib.start(bas); vib.stop(bit); dr.start(bas); dr.stop(bit);
+    solfejNodes.push(src, vib, dr);
+    return true;
+  }
   // --- Formant sentezi: solfej hecesini notanın TAM frekansında sıfırdan üretir ---
   // Kaynak-filtre modeli: ses telleri = notanın frekansında harmonikçe zengin dalga (perde
   // matematiksel olarak tam), ağız = ünlünün 3 formant süzgeci (sabit; perdeyle kaymaz →
@@ -1371,7 +1445,8 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     const mod = $('solfejSesSel').value;
     if (mod === 'sentez') return sentezSolfej(hece, f, t0, dur, dest);
     // Varsayılan: insan sesi. Örnekler henüz çözülmediyse (ilk birkaç an) sentezle idare et.
-    if (!insanSolfej(hece, f, t0, dur, dest)){ loadSolfejSamples(); sentezSolfej(hece, f, t0, dur, dest); }
+    const soyle = mod === 'nota2' ? insanSolfej2 : insanSolfej;
+    if (!soyle(hece, f, t0, dur, dest)){ loadSolfejSamples(); sentezSolfej(hece, f, t0, dur, dest); }
   }
   // Solfej sesini sına: seçili eserin ilk ~8 saniyesini (en çok 2 ölçü) ud + solfej ile, eserin
   // kendi perdeleri ve seçili BPM ile çalar. Eser yoksa 7 heceyi (Do-Re-Mi-Fa-Sol-La-Si) söyler.
