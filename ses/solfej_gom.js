@@ -12,7 +12,10 @@
 // Gereken (herhangi bir klasörde kurup NODE_PATH ile gösterilebilir):
 //   npm i onnxruntime-web wasm-media-encoders
 // Kullanım (repo kökünden):
-//   node ses/solfej_gom.js [önbellek-klasörü]     (model ~63 MB ilk seferde indirilir)
+//   node ses/solfej_gom.js [önbellek-klasörü]          → SOLFEJ_INSAN  ("insan sesi"; eski PSOLA)
+//   node ses/solfej_gom.js --yeni [önbellek-klasörü]   → SOLFEJ_INSAN2 ("insan sesi (iyileştirilmiş)"):
+//        geniş pencere max(T, P), tohumlu rastgele yürüyüşlü 0,5 sn döngü, doğal bitiş kuyruğu (te/td)
+//   (model ~63 MB ilk seferde indirilir)
 const fs = require('fs'), path = require('path');
 const ort = require('onnxruntime-web');
 const { createOggEncoder } = require('wasm-media-encoders');
@@ -31,7 +34,10 @@ const MERKEZ_ADAY = { Sol: [0.3, 0.35, 0.4, 0.45] };
 const MERKEZ_VARSAYILAN = [0.45, 0.5, 0.55, 0.6, 0.65, 0.7];
 const HEDEF_RMS = 0.15, TEPE_SINIR = 0.6;
 
-const onbellek = process.argv[2] || path.join(require('os').tmpdir(), 'piper-tr');
+const argv = process.argv.slice(2), YENI = argv.includes('--yeni');
+const HEDEF = YENI ? 'SOLFEJ_INSAN2' : 'SOLFEJ_INSAN';
+const URET_EK = YENI ? { genis: true, yuruyus: 0.5, kuyruk: true } : {};
+const onbellek = argv.find(a => !a.startsWith('--')) || path.join(require('os').tmpdir(), 'piper-tr');
 const html = path.join(__dirname, '..', 'index.html');
 
 function kalite(d, sr, Ft){
@@ -77,7 +83,7 @@ async function indir(url, yer){
       // P'den yüksek benzerlik → ardışık tanecikler farklı, ses "çatlak") + perde yayılımı.
       let s = null, puan = Infinity, secilen = 0;
       for (const m of (MERKEZ_ADAY[h] || MERKEZ_VARSAYILAN)){
-        const d = uret(x, sr, Ft, { merkez: m }), q = kalite(d, sr, Ft);
+        const d = uret(x, sr, Ft, { merkez: m, ...URET_EK, tohum: key * 7919 + 1 }), q = kalite(d, sr, Ft);
         if (q.puan < puan){ puan = q.puan; s = d; secilen = m; s.q = q; }
       }
       // Döngü bölgesi RMS'i eşit, tepe sınırlı (ud ile toplanınca taşmasın)
@@ -90,13 +96,14 @@ async function indir(url, yer){
       enc.configure({ channels: 1, sampleRate: sr, vbrQuality: 3 });
       const p1 = Buffer.from(enc.encode([s.y])), p2 = Buffer.from(enc.finalize());   // hemen kopyala: WASM belleği yeniden kullanılır
       const ogg = Buffer.concat([p1, p2]); toplam += ogg.length;
-      out[key] = { h, f: +Ft.toFixed(3), u: +(s.u / sr).toFixed(4), ls: +(s.ls / sr).toFixed(6), le: +(s.le / sr).toFixed(6), b: ogg.toString('base64') };
+      out[key] = { h, f: +Ft.toFixed(3), u: +(s.u / sr).toFixed(4), ls: +(s.ls / sr).toFixed(6), le: +(s.le / sr).toFixed(6),
+        ...(s.te != null ? { te: +(s.te / sr).toFixed(6), td: +(s.td / sr).toFixed(6) } : {}), b: ogg.toString('base64') };
       console.log(key, h.padEnd(3), Ft.toFixed(1) + ' Hz', 'merkez', secilen, 'oktav hatası', s.q.oktav, 'alt-harm.', s.q.alt.toFixed(3), 'yayılım', s.q.yay.toFixed(1) + 'c', 'ünlü', (s.u / sr).toFixed(3) + ' s', 'döngü', ((s.le - s.ls) / sr * 1000).toFixed(0) + ' ms', 'ogg', ogg.length, 'B');
     }
   }
-  const satir = '  const SOLFEJ_INSAN = ' + JSON.stringify(out) + ';   // ses/solfej_gom.js üretir — elle düzenleme';
-  const h = fs.readFileSync(html, 'utf8'), re = /^  const SOLFEJ_INSAN = .*$/m;
-  if (!re.test(h)) throw new Error('index.html içinde "  const SOLFEJ_INSAN = " satırı bulunamadı');
+  const satir = '  const ' + HEDEF + ' = ' + JSON.stringify(out) + ';   // ses/solfej_gom.js' + (YENI ? ' --yeni' : '') + ' üretir — elle düzenleme';
+  const h = fs.readFileSync(html, 'utf8'), re = new RegExp('^  const ' + HEDEF + ' = .*$', 'm');
+  if (!re.test(h)) throw new Error('index.html içinde "  const ' + HEDEF + ' = " satırı bulunamadı');
   fs.writeFileSync(html, h.replace(re, () => satir));
   console.log(Object.keys(out).length + ' örnek gömüldü; OGG toplam ' + toplam + ' B');
 })().catch(e => { console.error(e); process.exit(1); });
