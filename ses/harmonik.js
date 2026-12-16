@@ -11,8 +11,11 @@
 //   3) Ünlü: kaynak-süzgeç vocoder'ı. Hedef periyotla dizilen anlara (epoch), o anın zarfından
 //      hesaplanan minimum-fazlı darbe yanıtı eklenir → harmonikler tam hedef frekansta.
 //      Kesirli konum spektrumda faz kaydırmayla. Jitter (~%0,4) ve shimmer (~0,3 dB) gömülü;
-//      zarf, kararlı kareler arasında yavaş (0,3–1 Hz) gezinir; 4 kHz üstünde harmonik kısmın bir
+//      zarf, kararlı kareler arasında yavaş (0,3–1 Hz) gezinir; ~3 kHz üstünde harmonik kısmın bir
 //      bölümü, periyoda senkron (nabız gibi) zarfla şekillendirilmiş nefes gürültüsüyle değiştirilir.
+//      Darbe yumuşatma (yalnız faz; genlik = zarf, ses rengi aynı): gırtlak açık evresi (enerji kapanma
+//      öncesine yayılır) + 300 Hz–4 kHz frekansla artan grup gecikmesi (formant çınlaması periyoda yayılır).
+//      Minimum-fazlı darbe alçak notada enerjiyi periyodun başına yığıyordu → "darbe/vızıltı".
 //   4) Ünsüz → ünlü 30 ms çapraz geçiş (darbe dizisi ünsüz sonuna ilintiyle hizalanır); döngü sonu
 //      başıyla eş-güçlü çapraz geçişle birleştirilir (eksiz); ardından sessizlik + kuyruk.
 const { isaretle } = require('./psola.js');
@@ -88,10 +91,48 @@ function taneEkle(y, x, marks, Ta, P, liste, ilkKopya){
   }
 }
 
+// Gırtlak açık evresi fazı (darbe yumuşatma). Minimum-fazlı darbe tüm enerjiyi kapanma anına yığar;
+// alçak perdede periyodun geri kalanı neredeyse boş kalır → "darbe/vızıltı". Doğal seste gırtlak açık
+// evresinde (periyodun oq kadarı) akış yavaşça artar, kapanmada keskin uyarım olur. Açık evre, nedensel
+// olmayan (anticausal) bir "gırtlak formantı" ile modellenir (Doval & d'Alessandro, CALM modeli): kapanmadan
+// ÖNCE büyüyen bir salınım. Burada yalnızca onun FAZI eklenir (genlik = ünlü zarfı aynen kalır, ses rengi
+// değişmez); enerji kapanma öncesine, açık evre boyunca yayılır. Süre periyoda oranlı → alçak notada geniş.
+// Dönüş: imleme göre (k = 0..N-1) eklenecek faz (radyan).
+function acikEvreFazi(P, sr, oq){
+  const To = oq * P / sr;                  // açık evre süresi (sn)
+  const Fg = 0.8 / To, Bg = 3 / (Math.PI * To);   // gırtlak formantı; açık evre boyunca ~%5'e söner
+  const th = 2 * Math.PI * Fg / sr, r = Math.exp(-Math.PI * Bg / sr), a1 = -2 * r * Math.cos(th), a2 = r * r;
+  const ph = new Float64Array(N);
+  for (let k = 0; k < N; k++){
+    const w = 2 * Math.PI * (k <= N / 2 ? k : k - N) / N;
+    // nedensel çözücü 1/(1 + a1 z^-1 + a2 z^-2) fazı = −arg(payda); nedensel olmayan = +arg(payda)
+    ph[k] = Math.atan2(-a1 * Math.sin(w) - a2 * Math.sin(2 * w), 1 + a1 * Math.cos(w) + a2 * Math.cos(2 * w));
+  }
+  return { ph, To: To * sr };
+}
+// Üst bant dağıtımı: fa–fb (varsayılan 800 Hz–4 kHz) arasında frekansla doğrusal artan grup gecikmesi (en çok yay·P örnek).
+// Formant çınlaması kapanma anına yığılmasın, periyodun kapanma sonrası bölümüne yayılsın (alçak notada
+// periyot uzun, çınlama kısa → aksi hâlde periyodun çoğu boş kalıyor). Her periyotta aynı faz →
+// harmonik yapı korunur (rastgele faz gibi hırıltı yapmaz); genlik değişmez.
+function dagitimFazi(P, sr, yay, fa = 800, fb = 4000){
+  const ph = new Float64Array(N), tmax = yay * P / sr;
+  let birikim = 0;
+  const yarim = new Float64Array(N / 2 + 1);
+  for (let k = 1; k <= N / 2; k++){
+    const f = k * sr / N, r = Math.max(0, Math.min(1, (f - fa) / (fb - fa)));
+    birikim += 2 * Math.PI * (sr / N) * tmax * r;   // φ(f) = −2π ∫ τ df
+    yarim[k] = -birikim;
+  }
+  for (let k = 0; k < N; k++) ph[k] = k <= N / 2 ? yarim[k] : -yarim[N - k];
+  return ph;
+}
+
 // x: hece (Float32Array, sr Hz), Ft: hedef perde (Hz).
 // Seçenekler: dongu (sn, sürdürme döngüsü), nefes (4,5 kHz üstünde harmonik genlik oranı; kalanı gürültü),
-// jitter (periyot sapması, oran), shimmer (dB), tohum.
-function uret(x, sr, Ft, { dongu = 1.5, nefes = 0.6, jitter = 0.004, shimmer = 0.3, tohum = 1 } = {}){
+// jitter (periyot sapması, oran), shimmer (dB), oq (gırtlak açık evre oranı), yay (üst bant dağıtımı,
+// periyodun oranı), yayBas (dağıtımın başladığı frekans, Hz), nefesBas (harmonikten nefese geçişin ortası,
+// Hz; ±500 Hz yumuşak geçiş), tohum. oq = 0 ve yay = 0 → saf minimum faz (ilk deneme).
+function uret(x, sr, Ft, { dongu = 1.5, nefes = 0.6, jitter = 0.004, shimmer = 0.3, oq = 0.6, yay = 0.8, yayBas = 300, nefesBas = 3000, tohum = 1 } = {}){
   const { marks } = isaretle(x, sr);
   const P = sr / Ft, n = marks.length;
   const Ta = i => i + 1 < n ? marks[i + 1] - marks[i] : marks[i] - marks[i - 1];
@@ -137,7 +178,7 @@ function uret(x, sr, Ft, { dongu = 1.5, nefes = 0.6, jitter = 0.004, shimmer = 0
   const mh = new Float64Array(N), mn = new Float64Array(N);   // harmonik / gürültü maskeleri (simetrik)
   for (let k = 0; k < N; k++){
     const f = Math.min(k, N - k) * sr / N;
-    const r = f < 3500 ? 0 : f > 4500 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * (f - 3500) / 1000);
+    const r = f < nefesBas - 500 ? 0 : f > nefesBas + 500 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * (f - nefesBas + 500) / 1000);
     mh[k] = 1 - r * (1 - nefes); mn[k] = Math.sqrt(Math.max(0, 1 - mh[k] * mh[k]));
   }
   const Vlen = le + 2 * N + Math.ceil(P), V = new Float64Array(Vlen);
@@ -149,6 +190,12 @@ function uret(x, sr, Ft, { dongu = 1.5, nefes = 0.6, jitter = 0.004, shimmer = 0
     return Math.max(0, Math.min(ns - 1, (ns - 1) * g * r));
   };
   const re = new Float64Array(N), im = new Float64Array(N), cc = new Float64Array(N), mag = new Float64Array(N);
+  const AE = oq > 0 ? acikEvreFazi(P, sr, oq) : { ph: new Float64Array(N), To: 0 };
+  if (yay > 0){ const D = dagitimFazi(P, sr, yay, yayBas); for (let k = 0; k < N; k++) AE.ph[k] += D[k]; }
+  const yumusak = oq > 0 || yay > 0;
+  // IFFT çıktısı: i < N/2 darbe anından sonra, i ≥ N/2 önce (açık evre). Uçlar yumuşakça kısılır.
+  const zamanI = i => i < N / 2 ? i : i - N;
+  const sivri = s => { const a = Math.abs(s); return a < 0.3 * N ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (a - 0.3 * N) / (0.2 * N)); };
   let e = tj - P, jit = 0, shm = 0;
   while (e < Vlen - N){
     // zarfın kepstrumu (doğrusal ara değer) → minimum faz katlaması
@@ -161,12 +208,17 @@ function uret(x, sr, Ft, { dongu = 1.5, nefes = 0.6, jitter = 0.004, shimmer = 0
     let Er = 0;
     for (let k = 0; k < N; k++){
       const m = Math.exp(re[k]); mag[k] = m; Er += m * m * (1 - mh[k] * mh[k]);
-      const kk = k <= N / 2 ? k : k - N, ph = im[k] - 2 * Math.PI * kk * dl / N, mm = m * mh[k] * amp;
+      const kk = k <= N / 2 ? k : k - N, ph = im[k] + AE.ph[k] - 2 * Math.PI * kk * dl / N, mm = m * mh[k] * amp;
       re[k] = mm * Math.cos(ph); im[k] = mm * Math.sin(ph);
     }
     fft(re, im, true);
-    for (let i = 0; i < N; i++){ const tap = i < 0.75 * N ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (i - 0.75 * N) / (0.25 * N)); if (i0 + i >= 0 && i0 + i < Vlen) V[i0 + i] += re[i] * tap; }
-    // Nefes: periyot boyu, Hann pencereli gürültü (darbe çevresinde), zarf × gürültü maskesi, enerji eşlemeli
+    if (yumusak){
+      for (let i = 0; i < N; i++){ const s = zamanI(i), j = i0 + s; if (j >= 0 && j < Vlen) V[j] += re[i] * sivri(s); }
+    } else {
+      for (let i = 0; i < N; i++){ const tap = i < 0.75 * N ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (i - 0.75 * N) / (0.25 * N)); if (i0 + i >= 0 && i0 + i < Vlen) V[i0 + i] += re[i] * tap; }
+    }
+    // Nefes: periyot boyu, Hann pencereli gürültü, zarf × gürültü maskesi, enerji eşlemeli. Doğal seste
+    // nefes gırtlak açıkken olur → açık evre varsa gürültü kapanmadan önceye (açık evrenin ortasına) kayar.
     const Pm = Math.round(P);
     re.fill(0); im.fill(0);
     for (let i = 0; i < Pm; i++) re[N / 2 - (Pm >> 1) + i] = gauss(rnd) * 0.5 * (1 - Math.cos(2 * Math.PI * i / Pm));
@@ -175,7 +227,8 @@ function uret(x, sr, Ft, { dongu = 1.5, nefes = 0.6, jitter = 0.004, shimmer = 0
     for (let k = 0; k < N; k++){ const g = mag[k] * mn[k]; re[k] *= g; im[k] *= g; En += re[k] * re[k] + im[k] * im[k]; }
     const gs = En > 0 ? Math.sqrt(Er / En) * amp : 0;
     fft(re, im, true);
-    for (let i = 0; i < N; i++){ const j = i0 - N / 2 + i + (Pm >> 2); if (j >= 0 && j < Vlen) V[j] += re[i] * gs; }
+    const nk = oq > 0 ? -Math.round(AE.To / 2) : (Pm >> 2);
+    for (let i = 0; i < N; i++){ const j = i0 - N / 2 + i + nk; if (j >= 0 && j < Vlen) V[j] += re[i] * gs; }
     // sonraki an: jitter (ilintili), shimmer
     jit = 0.8 * jit + 0.6 * jitter * gauss(rnd);
     shm = 0.8 * shm + 0.6 * shimmer * gauss(rnd);
