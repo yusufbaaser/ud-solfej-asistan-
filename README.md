@@ -31,7 +31,7 @@ Türk makam müziği öğrenen ud öğrencileri için tarayıcıda çalışan, k
 - Tek dosyalık (`index.html`), sunucusuz, bağımlılıksız bir web uygulaması (HTML + JavaScript + Web Audio API).
 - Ses üretimi: Web Audio API, Karplus-Strong sentezi; solfej sesleri gömülü insan sesi örnekleri (OGG Vorbis, base64; döngülü sürdürme). Üretim hattı `ses/`: Piper TTS (ONNX, WebAssembly) → TD-PSOLA (`ses/psola.js`) → kalite seçimi → OGG → gömme (`ses/solfej_gom.js`).
 - Perde tespiti: YIN algoritması (de Cheveigné & Kawahara, 2002).
-- Veri: SymbTr sembolik nota arşivi (cp1254 kodlu `.txt`).
+- Veri: SymbTr sembolik nota arşivi (`.txt`; UTF-8, eski dosyalar için cp1254).
 
 ## Veri kaynağı
 
