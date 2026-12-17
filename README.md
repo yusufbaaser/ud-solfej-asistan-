@@ -2,7 +2,7 @@
 
 Türk makam müziği öğrenen ud öğrencileri için tarayıcıda çalışan, kurulum gerektirmeyen açık kaynaklı bir öğrenme asistanı. Bir eseri 53 koma hassasiyetinde çalar, solfejini insan sesiyle söyler, hocanın meşk usulünü taklit eden bir "Öğren" modu sunar ve öğrencinin kendi icrasını mikrofonla değerlendirir.
 
-**🔗 Canlı demo:** _(GitHub Pages linkini buraya ekle)_
+**🔗 Canlı demo:** https://yusufbaaser.github.io/ud-solfej-asistan-/
 
 ---
 
@@ -10,6 +10,7 @@ Türk makam müziği öğrenen ud öğrencileri için tarayıcıda çalışan, k
 
 - **Koma hassasiyetinde çalma** — İstanbul Teknik Üniversitesi SymbTr sembolik nota arşivinden bir eseri, Arel-Ezgi-Uzdilek sistemine göre 53 koma hassasiyetinde çalar (Karplus-Strong fiziksel modelleme sentezi).
 - **Türkçe insan sesiyle solfej** — Her notanın solfej hecesini (Do, Re, Mi…) Türkçe telaffuzla, notanın makam perdesinde (koma hassas), udun bir oktav altında ve ud ile eş zamanlı söyler. Heceler nöral TTS (Piper, Türkçe) ile üretilip TD-PSOLA ile şarkı notasına çevrilmiştir; her hece kendi perdesinde hazır olduğundan çalarken kaydırma genelde 1 yarım sesin altında kalır.
+- **İyileştirilmiş insan sesi seçeneği** — Solfej sesi menüsündeki **"İnsan sesi (iyileştirilmiş)"** seçeneği, sesi daha şarkı gibi duyurmak için notaya hafif perde kayışıyla girer, vibrato ve doğal perde sürüklenmesi ekler, notayı doğal bir bitişle kapatır ve şarkıcı formantını öne çıkaran bir EQ uygular. Bu seçenek ayrı bir örnek seti kullanır (geniş PSOLA penceresi, rastgele yürüyüşlü döngü, doğal bitiş kuyruğu). Eski "İnsan sesi" karşılaştırma için korunmuştur.
 - **Parmak-tel önerisi** — Ud klavyesinde her nota için hangi telin hangi parmakla basılacağını maliyet temelli bir algoritmayla önerir.
 - **Öğren modu** — Hocanın meşk usulünü taklit eder: bir ölçüyü üç kez tekrar eder, ardından bir sonraki ölçünün başını önizler.
 - **Ölçü bölme** — Eseri usul bilgisine göre anlamlı ölçülere böler; akış şeridinde ölçü sınırlarını gösterir.
@@ -39,7 +40,7 @@ Karaosmanoğlu, M. K. (2012). *A Turkish makam music symbolic database for music
 
 ## Solfej sesleri
 
-Solfej heceleri [Piper](https://github.com/rhasspy/piper) Türkçe **fettah** sesiyle üretilmiştir ([rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices), eğitim veri seti CC0 — NabuCasa voice-datasets). Ses modeli İngilizce *lessac* sesinden ince ayarla eğitilmiştir; Piper bu temel modeli araştırma kullanımıyla sınırlar — bu proje ticari olmayan bir bitirme tezidir. Üretilen heceler TD-PSOLA ile sabit perdeli, sürdürülebilir şarkı notalarına dönüştürülüp `index.html`’e gömülmüştür; model uygulamaya dahil değildir.
+Solfej heceleri [Piper](https://github.com/rhasspy/piper) Türkçe **fettah** sesiyle üretilmiştir ([rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices), eğitim veri seti CC0 — NabuCasa voice-datasets). Ses modeli İngilizce *lessac* sesinden ince ayarla eğitilmiştir; Piper bu temel modeli araştırma kullanımıyla sınırlar — bu proje ticari olmayan bir bitirme tezidir. Üretilen heceler TD-PSOLA ile sabit perdeli, sürdürülebilir şarkı notalarına dönüştürülüp `index.html`’e gömülmüştür; model uygulamaya dahil değildir. İyileştirilmiş örnek seti `node ses/solfej_gom.js --yeni` ile üretilir. `ses/harmonik.js` (harmonik + gürültü yeniden sentezi) deneysel bir modüldür ve uygulamaya bağlı değildir.
 
 ## Lisans
 
