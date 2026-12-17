@@ -1,46 +1,110 @@
 # Ud ve Solfej Asistanı
 
-Türk makam müziği öğrenen ud öğrencileri için tarayıcıda çalışan, kurulum gerektirmeyen açık kaynaklı bir öğrenme asistanı. Bir eseri 53 koma hassasiyetinde çalar, solfejini insan sesiyle söyler, hocanın meşk usulünü taklit eden bir "Öğren" modu sunar ve öğrencinin kendi icrasını mikrofonla değerlendirir.
+Türk makam müziği öğrenen ud öğrencileri için geliştirilmiş, tarayıcıda çalışan ve kurulum gerektirmeyen açık kaynaklı bir öğrenme asistanı.
 
 **🔗 Canlı demo:** https://yusufbaaser.github.io/ud-solfej-asistan-/
 
+> Bitirme tezi projesidir ve geliştirme sürmektedir. Aşağıda hangi özelliklerin çalıştığı, hangilerinin geliştirme aşamasında olduğu ayrı ayrı belirtilmiştir.
+
 ---
 
-## Özellikler
+## Amaç
 
-- **Koma hassasiyetinde çalma** — İstanbul Teknik Üniversitesi SymbTr sembolik nota arşivinden bir eseri, Arel-Ezgi-Uzdilek sistemine göre 53 koma hassasiyetinde çalar (Karplus-Strong fiziksel modelleme sentezi).
-- **Türkçe insan sesiyle solfej** — Her notanın solfej hecesini (Do, Re, Mi…) Türkçe telaffuzla, notanın makam perdesinde (koma hassas), udun bir oktav altında ve ud ile eş zamanlı söyler. Heceler nöral TTS (Piper, Türkçe) ile üretilip TD-PSOLA ile şarkı notasına çevrilmiştir; her hece kendi perdesinde hazır olduğundan çalarken kaydırma genelde 1 yarım sesin altında kalır.
-- **İyileştirilmiş insan sesi seçeneği** — Solfej sesi menüsündeki **"İnsan sesi (iyileştirilmiş)"** seçeneği, sesi daha şarkı gibi duyurmak için notaya hafif perde kayışıyla girer, vibrato ve doğal perde sürüklenmesi ekler, notayı doğal bir bitişle kapatır ve şarkıcı formantını öne çıkaran bir EQ uygular. Bu seçenek ayrı bir örnek seti kullanır (geniş PSOLA penceresi, rastgele yürüyüşlü döngü, doğal bitiş kuyruğu). Eski "İnsan sesi" karşılaştırma için korunmuştur.
-- **Parmak-tel önerisi** — Ud klavyesinde her nota için hangi telin hangi parmakla basılacağını maliyet temelli bir algoritmayla önerir.
-- **Öğren modu** — Hocanın meşk usulünü taklit eder: bir ölçüyü üç kez tekrar eder, ardından bir sonraki ölçünün başını önizler.
-- **Ölçü bölme** — Eseri usul bilgisine göre anlamlı ölçülere böler; akış şeridinde ölçü sınırlarını gösterir.
-- **Kademeli tempo (BPM)** — Parça 40–100 BPM arasında seçilen hızda çalınır; öğrenci yavaştan başlayıp kademe kademe hızlanarak öğrenir.
-- **Mikrofonla değerlendirme** — Öğrenci bir ölçüyü çalar; araç perdesini (YIN temel frekans tespiti) ve ritmini analiz eder, koma sapmasını akort ibresinde gösterir ve başarılıysa bir üst tempoya geçmeyi önerir.
+Makam müziği öğrenimi geleneksel olarak meşk yoluyla, yani hocayı dinleyip tekrar ederek yapılır. Bu proje, öğrencinin hoca yanında olmadığı zamanlarda da bu sürece yakın bir çalışma yapabilmesini hedefler:
+
+- Türk makam müziği eserlerini **53 koma hassasiyetinde** çalmak,
+- Öğrencinin nota ile ud klavyesindeki **parmak-tel ilişkisini** öğrenmesine yardım etmek,
+- **Meşk yöntemine** uygun, ölçü ölçü tekrara dayalı bir çalışma imkânı sunmak,
+- Öğrencinin kendi icrasını mikrofon üzerinden **perde açısından** değerlendirebilmek.
+
+## Çalışan özellikler
+
+| Özellik | Açıklama |
+|---|---|
+| **Ud ses motoru** | Karplus-Strong fiziksel modelleme sentezi; Web Audio API ile tarayıcıda üretilir. |
+| **53 koma hassasiyetinde çalma** | Notalar SymbTr'deki koma değerlerinden frekansa çevrilir (La4 = 440 Hz referans). Arel-Ezgi-Uzdilek, 53 eşit koma ve karşılaştırma için Batı 12 ses akordu seçilebilir. |
+| **SymbTr eser yükleme** | SymbTr `.txt` dosyaları tek tek ya da klasör olarak yüklenebilir; makam ve forma göre listelenir. |
+| **Gömülü örnek eserler** | Uygulamanın içinde 6 örnek eser bulunur; internet bağlantısı olmadan, dosya doğrudan açıldığında da çalışır. |
+| **Parmak-tel önerisi** | Her nota için ud klavyesinde hangi telin hangi parmakla basılacağını maliyet temelli bir algoritmayla önerir; klavye ve akış şeridinde gösterir. |
+| **Öğren (meşk) modu** | Bir ölçüyü üç kez çalar, ardından bir sonraki ölçünün başını önizler; öğrenci ölçü ölçü ilerler. |
+| **Metronom ve BPM** | Eser 40–100 BPM arasında seçilen tempoda çalınır; kayıt sırasında metronom otomatik çalar. |
+| **Mikrofonla perde tespiti** | YIN algoritmasıyla (de Cheveigné & Kawahara, 2002) canlı temel frekans tespiti; akort ibresinde en yakın makam perdesi ve koma sapması gösterilir. |
+| **Koma sapması değerlendirmesi** | Öğrenci seçili ölçüyü çalıp kaydeder; çalınan perdeler beklenen notalarla karşılaştırılır ve nota nota koma sapması raporlanır. Başarılı icrada bir üst tempo önerilir. |
+
+## Solfej sisteminin durumu
+
+Uygulama, ud ezgiyi çalarken notaların solfej hecelerini (Do, Re, Mi…) insan sesiyle söyleyebilir. İki seçenek vardır:
+
+- **İnsan sesi:** Heceler [Piper](https://github.com/rhasspy/piper) Türkçe nöral TTS ile üretilmiş, TD-PSOLA yöntemiyle sabit perdeli şarkı notalarına dönüştürülmüş ve uygulamaya gömülmüştür. Çalma sırasında her hece notanın koma hassas perdesine getirilir.
+- **İnsan sesi (iyileştirilmiş):** Aynı yaklaşımın üzerine perde kayışı, vibrato, doğal bitiş ve EQ ekleyen deneysel bir sürüm.
+
+**Durum:** Heceler doğru perdede üretilmektedir, ancak ses doğallığı henüz hedeflenen seviyede değildir. Konuşma sentezinden türetilen sesin şarkı söyleme kalitesinde bir sınırı olduğu görülmüştür. Bu nedenle klasik solfej icrasına uygun, gerçek bir erkek sesine dayanan yeni bir yaklaşım araştırılmaktadır. Solfej özelliği bu haliyle **geliştirme aşamasında** kabul edilmelidir.
+
+## Mimari
+
+```mermaid
+flowchart TD
+    TXT["SymbTr TXT eseri<br/>(dosya, klasör ya da gömülü örnek)"] --> PARSE["Veri ayrıştırma"]
+    PARSE --> NOTA["Nota verisi<br/>perde (koma) · süre · söz"]
+    NOTA --> UD["Ud ses motoru<br/>Karplus-Strong"]
+    NOTA --> SOLFEJ["Solfej sistemi<br/>Piper TTS + TD-PSOLA örnekleri"]
+    NOTA --> PARMAK["Parmak-tel önerisi"]
+    NOTA --> OGREN["Öğren modu / ölçü bölme"]
+
+    MIC["Mikrofon"] --> YIN["YIN perde tespiti"]
+    YIN --> DEG["Koma sapması değerlendirmesi"]
+    NOTA -. "beklenen notalar" .-> DEG
+```
+
+Uygulamanın tamamı tek bir `index.html` dosyasındadır (HTML + CSS + JavaScript). Sunucu, framework ya da çalışma zamanı bağımlılığı yoktur; ses Web Audio API ile tarayıcıda üretilir.
 
 ## Kullanım
 
-1. Uygulamayı tarayıcıda aç (canlı demo linki ya da `index.html`).
-2. Soldaki panelde **Örnek eserler** ile uygulamaya gömülü 6 eseri aç ya da kendi SymbTr `.txt` dosyalarını yükle.
-3. Çalma, Öğren modu, solfej sesi ve BPM seçeneklerini dene.
-4. Mikrofonla değerlendirme için: Öğren modunda bir ölçü seç, tempoyu belirle, **🔴 Kaydet ve değerlendir** ile çal.
+1. Uygulamayı tarayıcıda açın (canlı demo bağlantısı ya da `index.html`).
+2. Sol panelde **Örnek eserler** ile gömülü eserleri açın ya da kendi SymbTr `.txt` dosyalarınızı yükleyin.
+3. Çalma, akort, BPM ve solfej seçeneklerini deneyin; **📚 Öğren** ile ölçü ölçü çalışın.
+4. Mikrofonla değerlendirme için bir ölçü seçin, tempoyu belirleyin ve **🔴 Kaydet ve değerlendir** ile çalın.
 
-> **Not:** Mikrofon özelliği tarayıcı güvenlik kuralları gereği yalnızca `https://` üzerinden (ya da `localhost`) çalışır. Dosyayı doğrudan `file://` olarak açarsan çalma ve solfej çalışır, ancak kayıt/değerlendirme çalışmayabilir.
+> **Not:** Mikrofon, tarayıcı güvenlik kuralları gereği yalnızca `https://` üzerinden (ya da `localhost`) çalışır. `index.html` doğrudan dosya olarak açıldığında çalma ve solfej çalışır, mikrofon özellikleri çalışmaz.
 
-## Teknik
+## Veri kaynağı ve lisanslar
 
-- Tek dosyalık (`index.html`), sunucusuz, bağımlılıksız bir web uygulaması (HTML + JavaScript + Web Audio API).
-- Ses üretimi: Web Audio API, Karplus-Strong sentezi; solfej sesleri gömülü insan sesi örnekleri (OGG Vorbis, base64; döngülü sürdürme). Üretim hattı `ses/`: Piper TTS (ONNX, WebAssembly) → TD-PSOLA (`ses/psola.js`) → kalite seçimi → OGG → gömme (`ses/solfej_gom.js`).
-- Perde tespiti: YIN algoritması (de Cheveigné & Kawahara, 2002).
-- Veri: SymbTr sembolik nota arşivi (`.txt`; UTF-8, eski dosyalar için cp1254).
+**Kaynak kod** MIT Lisansı altındadır ([LICENSE](LICENSE)). Aşağıdaki veri ve ses kaynakları kendi lisanslarına tabidir ve MIT kapsamında **değildir**.
 
-## Veri kaynağı
+### SymbTr örnek eserleri
 
-SymbTr veri seti CC BY-NC-SA 4.0 lisansıyla yayımlanmaktadır (uygulamaya gömülü 6 örnek eser bu lisans altındadır, MIT kapsamında değildir; bkz. `ornekler/BENIOKU.txt`):
-Karaosmanoğlu, M. K. (2012). *A Turkish makam music symbolic database for music information retrieval: SymbTr.* ISMIR.
+Uygulamaya gömülü 6 örnek eser **SymbTr v2.4.3** veri setinden alınmıştır ([MTG/SymbTr](https://github.com/MTG/SymbTr)). Bu eserler **[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)** lisanslıdır; içerikleri değiştirilmeden sıkıştırılarak uygulamaya gömülmüştür. Ayrıntı için [`ornekler/BENIOKU.txt`](ornekler/BENIOKU.txt) dosyasına bakın.
 
-## Solfej sesleri
+> Karaosmanoğlu, M. K. (2012). A Turkish makam music symbolic database for music information retrieval: SymbTr. *Proceedings of the 13th International Society for Music Information Retrieval Conference (ISMIR)*, 223–228.
 
-Solfej heceleri [Piper](https://github.com/rhasspy/piper) Türkçe **fettah** sesiyle üretilmiştir ([rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices), eğitim veri seti CC0 — NabuCasa voice-datasets). Ses modeli İngilizce *lessac* sesinden ince ayarla eğitilmiştir; Piper bu temel modeli araştırma kullanımıyla sınırlar — bu proje ticari olmayan bir bitirme tezidir. Üretilen heceler TD-PSOLA ile sabit perdeli, sürdürülebilir şarkı notalarına dönüştürülüp `index.html`’e gömülmüştür; model uygulamaya dahil değildir. İyileştirilmiş örnek seti `node ses/solfej_gom.js --yeni` ile üretilir. `ses/harmonik.js` (harmonik + gürültü yeniden sentezi) deneysel bir modüldür ve uygulamaya bağlı değildir.
+**SymbTr v3.0 hakkında:** Veri setinin güncel sürümü SymbTr v3.0 ([Zenodo, DOI: 10.5281/zenodo.15470412](https://doi.org/10.5281/zenodo.15470412)) indirilmiş ve yerel olarak doğrulanmıştır, ancak **henüz uygulamaya entegre edilmemiştir**. Uygulamadaki örnek eserler v2.4.3'e aittir.
+
+### Solfej sesleri
+
+Solfej heceleri Piper Türkçe **fettah** sesiyle üretilmiştir ([rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices); eğitim veri seti CC0, NabuCasa voice-datasets). Ses modeli İngilizce *lessac* sesinden ince ayarla eğitilmiştir ve Piper bu temel modeli araştırma kullanımıyla sınırlar; bu proje ticari olmayan bir bitirme tezidir. Uygulamaya yalnızca üretilmiş hece örnekleri gömülmüştür, model dahil değildir.
+
+## Bilinen sınırlamalar
+
+- **Solfej sesi:** Ses doğallığı üzerinde çalışılmaktadır (bkz. [Solfej sisteminin durumu](#solfej-sisteminin-durumu)).
+- **Ritim değerlendirmesi:** Kayıt analizi şu an perde odaklıdır; notaların zamanlamasının (erken/geç) metronomla karşılaştırılması tamamlanmamıştır.
+- **Ölçü bölme ve SymbTr v3.0 uyumu:** Ölçü bölme usul tablosuna ve nota sürelerine dayanır; bazı usullerde ve SymbTr v3.0 dosyalarında iyileştirme gerekmektedir.
+- **Süsleme notaları:** Trill, mordan, çarpma gibi süslemelerin müzikal icrası henüz uygulanmamıştır.
+
+## Yol haritası
+
+1. SymbTr v3.0 entegrasyonu
+2. Süsleme notalarının doğru işlenmesi
+3. Ölçü bölmenin, eserin kendi usul bilgisi kullanılarak iyileştirilmesi
+4. Ritim (zamanlama) değerlendirmesi
+5. Solfej sesinin geliştirilmesi
+
+## Proje yapısı
+
+| Yol | İçerik |
+|---|---|
+| `index.html` | Uygulamanın tamamı |
+| `ornekler/` | Gömülü örnek eserlerin kaynak dosyaları, eser listesi ve gömme betiği (`gom.js`) |
+| `ses/` | Solfej hece örneklerini üreten araçlar (`solfej_gom.js`, `psola.js`); `harmonik.js` deneysel bir modüldür ve uygulamaya bağlı değildir |
 
 ## Geliştirme
 
@@ -48,9 +112,9 @@ Kodlamada Anthropic'in Claude Code aracını yardımcı olarak kullandım. Tasar
 
 ## Lisans
 
-Bu projenin kaynak kodu MIT Lisansı altındadır — ayrıntı için [LICENSE](LICENSE) dosyasına bakın.
+Bu projenin kaynak kodu MIT Lisansı altındadır; ayrıntı için [LICENSE](LICENSE) dosyasına bakın. Veri ve ses kaynaklarının lisansları için [Veri kaynağı ve lisanslar](#veri-kaynağı-ve-lisanslar) bölümüne bakın.
 
 ## Yazar
 
-**Yusuf Başer** — Karabük Üniversitesi, Bilgisayar Mühendisliği
+**Yusuf Başer**, Karabük Üniversitesi, Bilgisayar Mühendisliği
 Bitirme Tezi Projesi
