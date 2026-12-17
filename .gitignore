@@ -1,1 +1,13 @@
+# npm paketleri
+node_modules/
+
+# Ses üretim çıktıları ve modeller
+*.wav
+*.onnx
+
+# Sistem dosyaları
+.DS_Store
+Thumbs.db
+
+# Araç ayarları
 CLAUDE.md
