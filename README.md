@@ -42,6 +42,10 @@ Karaosmanoğlu, M. K. (2012). *A Turkish makam music symbolic database for music
 
 Solfej heceleri [Piper](https://github.com/rhasspy/piper) Türkçe **fettah** sesiyle üretilmiştir ([rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices), eğitim veri seti CC0 — NabuCasa voice-datasets). Ses modeli İngilizce *lessac* sesinden ince ayarla eğitilmiştir; Piper bu temel modeli araştırma kullanımıyla sınırlar — bu proje ticari olmayan bir bitirme tezidir. Üretilen heceler TD-PSOLA ile sabit perdeli, sürdürülebilir şarkı notalarına dönüştürülüp `index.html`’e gömülmüştür; model uygulamaya dahil değildir. İyileştirilmiş örnek seti `node ses/solfej_gom.js --yeni` ile üretilir. `ses/harmonik.js` (harmonik + gürültü yeniden sentezi) deneysel bir modüldür ve uygulamaya bağlı değildir.
 
+## Geliştirme
+
+Kodlamada Anthropic'in Claude Code aracını yardımcı olarak kullandım. Tasarım kararları, algoritma seçimleri, testler ve değerlendirme bana aittir.
+
 ## Lisans
 
 Bu projenin kaynak kodu MIT Lisansı altındadır — ayrıntı için [LICENSE](LICENSE) dosyasına bakın.
