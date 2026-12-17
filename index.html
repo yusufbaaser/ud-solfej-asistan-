@@ -345,7 +345,13 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   let ctx = null, master = null, startAt = 0, startIdx = 0, raf = 0, playing = false;
 
   const $ = id => document.getElementById(id);
-  const decoder = new TextDecoder('windows-1254');
+  // SymbTr dosyaları güncel sürümde UTF-8; eski dosyalar cp1254. Önce UTF-8 dene, geçersizse cp1254.
+  const utf8Decoder = new TextDecoder('utf-8', { fatal: true });
+  const cp1254Decoder = new TextDecoder('windows-1254');
+  const decodeSymbTr = buf => {
+    try { return utf8Decoder.decode(buf).replace(/^\uFEFF/, ''); }
+    catch (e) { return cp1254Decoder.decode(buf); }
+  };
 
   // ---------- frekans hesapları ----------
   const komaOf = n => tuning === 'ae' ? n.kAE : n.k53;
@@ -416,7 +422,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     stop();
     current = f; renderList();
     lastIdx = -1; pickedSeq = [];
-    const text = decoder.decode(await f.file.arrayBuffer());
+    const text = decodeSymbTr(await f.file.arrayBuffer());
     const lines = text.split(/\r?\n/).filter(Boolean);
     const head = lines[0].split('\t');
     const col = n => head.indexOf(n);
