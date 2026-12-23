@@ -1151,7 +1151,9 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   function playDizi(dir){
     if (!dizi) return;
     stop(); stopDizi(); ensureCtx();
-    const seq = dizi[dir].map(perdeNote), step = 0.6 / speed(), t0 = ctx.currentTime + 0.05;
+    const seq = dizi[dir].map(perdeNote);
+    udHazirla(seq);
+    const step = 0.6 / speed(), t0 = ctx.currentTime + 0.05;
     seq.forEach((n, i) => {
       tone(freqOf(n), t0 + i * step, step * 0.95, ctx.destination);
       diziTimers.push(setTimeout(() => showDiziNote(n), (0.05 + i * step) * 1000));
@@ -1546,8 +1548,9 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     stop();
     await loadSolfejSamples();   // insan sesi örnekleri çözülsün (ilk seferde ~0,1 sn)
     if (notes.length){
-      const sp = speed(), t0 = ctx.currentTime + 0.12, bas = notes[0].t;
       const sonIdx = measures.length > 2 ? measures[2] : notes.length;   // ilk 2 ölçü (nota indeksi)
+      udHazirla(notes.slice(0, sonIdx));
+      const sp = speed(), t0 = ctx.currentTime + 0.12, bas = notes[0].t;
       for (let i = 0; i < sonIdx; i++){
         const n = notes[i], t = (n.t - bas) / sp;
         if (t >= 8) break;
@@ -1929,27 +1932,57 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   }
   $('recBtn').onclick = () => recording ? recBitir() : recBasla();
 
-  // Telli saz sesi: Karplus-Strong. Tamponun perdesi tam sayı gecikmeyle sınırlı olduğu için,
-  // üretilen sesin gerçek perdesi hesaplanıp playbackRate ile istenen frekansa birebir oturtulur (koma hassasiyeti korunur).
-  const ksCache = new Map();
-  function ksBuffer(freq){
+  // Telli saz sesi: toplamalı (additive) tel modeli. Harmonikler doğrudan freq'in katlarıdır (perde tam);
+  // genlikleri mızrabın tele vurduğu noktaya göre sin(nπp)/n^1,3, ~2,5 kHz üstü yumuşakça kısılır; her
+  // harmonik kendi hızıyla söner (tizler daha çabuk, gerçek telde olduğu gibi). Rastgelelik yok: aynı perde
+  // her zaman aynı tınlar. Önceki Karplus-Strong sürümü rastgele gürültüyle uyarıldığından her açılışta
+  // farklı ve alt tellerde vızıltılı (temel ses zayıf, harmonikler sönmeyen) bir ses veriyordu.
+  const udCache = new Map();
+  function udBuffer(freq){
     const key = Math.round(freq * 100);
-    if (ksCache.has(key)) return ksCache.get(key);
-    const sr = ctx.sampleRate, N = Math.max(8, Math.floor(sr / freq + 0.5)), f0 = sr / (N - 0.5); // bu döngüde periyot N − 0,5 örnek
-    const len = Math.floor(sr * 2.2), buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
-    const ring = new Float32Array(N); let prev = 0;
-    for (let i = 0; i < N; i++){ const r = Math.random() * 2 - 1; ring[i] = 0.6 * r + 0.4 * prev; prev = ring[i]; }
-    const decay = 0.9965;
-    for (let i = 0; i < len; i++){
-      const j = i % N, y = ring[j];
-      d[i] = y * 0.45;
-      ring[j] = decay * 0.5 * (y + ring[(j + 1) % N]);
+    if (udCache.has(key)) return udCache.get(key);
+    const sr = ctx.sampleRate;
+    const t60 = Math.max(1.5, Math.min(4.5, 2.8 * Math.pow(220 / freq, 0.35)));   // pes teller daha uzun tınlar
+    const len = Math.floor(sr * Math.min(4.5, t60 * 0.8 + 0.4));
+    const buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+    const p = 0.13, fUst = Math.min(5000, sr * 0.45);
+    for (let n = 1; n * freq < fUst; n++){
+      const F = n * freq;
+      const a = Math.abs(Math.sin(n * Math.PI * p)) / Math.pow(n, 1.3) / Math.sqrt(1 + Math.pow(F / 2500, 2));
+      if (a < 1e-4) continue;
+      const tn = t60 / (1 + (F - freq) / 900);                    // temel t60 kadar, üst harmonikler daha kısa
+      const k = Math.exp(-6.91 / (tn * sr));                      // örnek başına sönüm (tn'de −60 dB)
+      const w = 2 * Math.PI * F / sr, kc = k * Math.cos(w), ks = k * Math.sin(w);
+      let x = a, y = 0;                                          // dönen fazör: y = a·kⁱ·sin(wi)
+      for (let i = 0; i < len; i++){ d[i] += y; const nx = x * kc - y * ks; y = x * ks + y * kc; x = nx; }
     }
-    const out = {buf, rate: freq / f0};
-    ksCache.set(key, out); return out;
+    // Mızrap darbesi: 6 ms, yumuşatılmış gürültü (sabit tohumlu; her seferinde aynı)
+    let tohum = 12345, lp = 0, tepe0 = 0;
+    for (let i = 0; i < len; i++) tepe0 = Math.max(tepe0, Math.abs(d[i]));
+    const m = Math.round(0.006 * sr);
+    for (let i = 0; i < m; i++){
+      tohum = (tohum * 1103515245 + 12345) & 0x7fffffff;
+      lp += 0.35 * ((tohum / 0x40000000 - 1) - lp);
+      d[i] += lp * 0.12 * tepe0 * (1 - i / m);
+    }
+    // Seviye: ilk 0,3 sn'nin RMS'i sabit (perdeler arası eşit ses), tepe en çok 0,9
+    let s = 0; const r = Math.min(len, Math.round(0.3 * sr));
+    for (let i = 0; i < r; i++) s += d[i] * d[i];
+    let g = 0.14 / Math.sqrt(s / r), tepe = 0;
+    for (let i = 0; i < len; i++) tepe = Math.max(tepe, Math.abs(d[i] * g));
+    if (tepe > 0.9) g *= 0.9 / tepe;
+    for (let i = 0; i < len; i++) d[i] *= g;
+    const out = { buf, rate: 1 };
+    udCache.set(key, out); return out;
+  }
+  // Toplu zamanlamadan önce çağrılır: perdelerin ud sesleri başlangıç zamanı alınmadan hesaplansın
+  // (pes bir perde ilk seferde ~45 ms sürer; zamanlamanın ortasında hesaplanırsa ilk notalar kayar).
+  function udHazirla(liste){
+    if (!ctx || $('sndSel').value !== 'ud') return;
+    for (const n of liste) if (n && !n.rest) udBuffer(freqOf(n));
   }
   function pluck(freq, t0, dur, dest){
-    const {buf, rate} = ksBuffer(freq);
+    const {buf, rate} = udBuffer(freq);
     const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     src.buffer = buf; src.playbackRate.value = rate;
     f.type = 'lowpass'; f.frequency.value = 3200;
@@ -1982,6 +2015,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     ensureCtx();
     stopSolfej();                        // önceki solfej seslerini temizle
     master = ctx.createGain(); master.connect(ctx.destination);
+    udHazirla(notes.slice(from));
     startIdx = from; startAt = ctx.currentTime + 0.08;
     const base = notes[from].t, sp = speed();
     for (let i = from; i < notes.length; i++){
@@ -2208,6 +2242,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     const nextStart = m + 2 <= measures.length - 1 ? measures[m + 1] : null;
     const nextEnd = nextStart !== null ? measures[m + 2] : null;
     const sp = speed();
+    udHazirla(notes.slice(start, nextEnd !== null ? nextEnd : end));
     let t = ctx.currentTime + 0.08;
     const t0UI = Date.now() + 80;  // UI başlangıcı (ms)
     const scheduleUI = (ms_delay, i) => {
