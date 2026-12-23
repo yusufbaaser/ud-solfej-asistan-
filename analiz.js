@@ -189,12 +189,15 @@
   // bam Mi ise bir beşli altı (230).
   const BAM_SECENEK = {
     mi: { yazilis: 'Mi', ad: 'Bam (Kaba Hüseynîaşîrân)', k: 230 },
-    fa: { yazilis: 'Fa#', ad: 'Bam (Kaba Irak)', k: 239 },
+    fa: { yazilis: 'Fa#', ad: 'Bam (Kaba Geveşt)', k: 239 },
   };
-  const SES_ADI = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
-  // sistem: 'makam' = 53 koma (saf dörtlüler, kulakla akort gibi); 'esit' = 12 eşit ses (Batı akort aletleri).
-  // İkisi arasındaki fark alt tellerde birkaç centtir (bkz. akortTelleri dönüşündeki hz).
-  function akortTelleri(bam = 'mi', ahenk = BOLAHENK, sistem = 'makam') {
+  const BATI_ADI = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  // sistem: 'esit' = 12 eşit ses (akort cihazları; Ud Tuner ve zeyneldemirtas.com akort tablosu bu değerleri
+  // verir: 293,66 / 220 / 164,81 / 123,47 / 92,50 / 69,30 Hz); 'makam' = 53 koma, AEU kuramsal aralıklar
+  // (teller arası saf dörtlü). Fark alt tellerde birkaç cent.
+  // Adlar: nota = Türk gösterimi (udçular telleri böyle sayar: 1. tel Sol, 2. tel Re…), bati = Batı adı ve oktavı
+  // (akort cihazlarının gösterdiği: D4, A3…), ad = perde adı (Gerdâniye, Nevâ…).
+  function akortTelleri(bam = 'mi', ahenk = BOLAHENK, sistem = 'esit') {
     const b = BAM_SECENEK[bam] || BAM_SECENEK.mi;
     return [
       { no: 1, ad: 'Gerdâniye', yazilis: 'Sol', k: 349 },
@@ -207,8 +210,7 @@
       let hz = 440 * Math.pow(2, (t.k + ahenk - 305) / 53);
       const midi = Math.round(69 + 12 * Math.log2(hz / 440));
       if (sistem === 'esit') hz = 440 * Math.pow(2, (midi - 69) / 12);
-      // nota: udun gerçek sesinin adı (Ud Tuner'daki gibi); yazilis: notada yazılan ad
-      return { ...t, nota: SES_ADI[midi % 12], oktav: Math.floor(midi / 12) - 1, hz };
+      return { ...t, nota: t.yazilis, bati: BATI_ADI[midi % 12] + (Math.floor(midi / 12) - 1), hz };
     });
   }
   const centFark = (f, hedef) => 1200 * Math.log2(f / hedef);

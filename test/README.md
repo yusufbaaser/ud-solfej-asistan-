@@ -45,8 +45,8 @@ Geliştirme sırasında bu ölçüm iki hatayı yakaladı: ince ayardaki parabol
 olduğu için ara değer hiç uygulanmıyordu (tiz tellerde 4 cent sistematik hata), ve tel tek vuruşta
 sönümlendiği için 0,8 sn kesintisiz akort şartı neredeyse hiç sağlanamıyordu (✓ artık vuruşlar arasında
 birikir, akort dışı kararlı bir okuma sayacı sıfırlar). Zor koşuldaki kaçan ✓'ler üçüncü vuruşta gelir.
-Hedefler udun gerçek sesidir (Bolahenk: yazılış − 1 oktav − 1 dörtlü = −75 koma; 1. tel Re 293,3 Hz,
-2. tel La 220 Hz). İlk sürümde dörtlü unutulmuştu (yalnız −53); kullanıcı gerçek udla ve Ud Tuner ile
+Hedefler udun gerçek sesidir (Bolahenk: yazılış − 1 oktav − 1 dörtlü = −75 koma; 1. tel Sol = D4 293,66 Hz,
+2. tel Re = A3 220 Hz; ölçüm varsayılan "eşit" ayarla). İlk sürümde dörtlü unutulmuştu (yalnız −53); kullanıcı gerçek udla ve Ud Tuner ile
 denerken yakaladı (2026-12-24). Aynı hata kayıt değerlendirmesinde de vardı ve düzeltildi.
 Sınır: sentetik tellerin sönümü (t60 ≈ 1,3–2 sn) gerçek udunkinden kısa olabilir; gerçek kayıtla doğrulanacak.
 

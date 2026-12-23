@@ -252,9 +252,9 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
 </div>
 <div id="akortEkran" role="dialog" aria-modal="true" aria-label="Ud akordu">
   <div class="ust">
-    <div><h3>🎻 Akort</h3><div class="alt">Bolahenk · udun gerçek sesi (yazılıştan bir oktav + bir dörtlü pes)</div></div>
+    <div><h3>🎻 Akort</h3><div class="alt">Türk udu, Bolahenk · teller Türk gösterimiyle (Sol, Re, La…), altında Batı adı ve perde</div></div>
     <div class="seg" id="akMod" title="Otomatik: hangi teli çaldığını kendim bulurum. Elle: teli sen seçersin; akortlanınca sıradakine geçerim."><button data-mod="oto">Otomatik</button><button data-mod="elle">Elle</button></div>
-    <div class="seg" id="akSistem" title="Makam: 53 koma, teller arası saf dörtlü (kulakla akort gibi). Eşit: 12 eşit ses (Batı akort aletleri; Ud Tuner gibi). Fark alt tellerde birkaç cent."><span class="lbl">Ayar</span><button data-sis="makam">Makam</button><button data-sis="esit">Eşit</button></div>
+    <div class="seg" id="akSistem" title="Eşit: 12 eşit ses, akort cihazlarının değerleri (Ud Tuner gibi; 1. tel 293,66 Hz). Makam: Arel–Ezgi–Uzdilek kuramsal aralıkları, teller arası saf dörtlü. Fark alt tellerde birkaç cent."><span class="lbl">Ayar</span><button data-sis="esit">Eşit</button><button data-sis="makam">Makam</button></div>
     <div class="seg" id="akBam"><span class="lbl">Bam teli</span><button data-bam="mi">Mi</button><button data-bam="fa">Fa#</button></div>
     <button id="akKapat" aria-label="Akorttan çık (Esc)" title="Akorttan çık (Esc)">×</button>
   </div>
@@ -1632,7 +1632,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   // Tel kartına dokunmak teli seçer ve doğru sesini (referans) ud sesiyle çalar.
   const akort = { acik: false, iz: null, analyser: null, src: null, buf: null, kendiAkisi: null,
     raf: null, sonKare: 0, refBitis: 0, ilerle: null, yapildi: false, son: null, sonSes: 0,
-    sistem: (() => { try { return localStorage.getItem('akortSistem') || 'makam'; } catch (e) { return 'makam'; } })() };
+    sistem: (() => { try { return localStorage.getItem('akortSistem') || 'esit'; } catch (e) { return 'esit'; } })() };
   const akTeller = () => Analiz.akortTelleri(akBam(), Analiz.BOLAHENK, akort.sistem);
   const akBam = () => $('bamSel').value === '238' ? 'fa' : 'mi';
   const akHz = v => v.toFixed(1).replace('.', ',');
@@ -1640,7 +1640,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     const iz = akort.iz;
     $('akTeller').innerHTML = [5, 4, 3, 2, 1, 0].map(i => {
       const t = iz.teller[i];
-      return `<button class="akTelBtn" data-i="${i}" title="${t.no}. tel: ${t.ad} — dokun: seç ve doğru sesini dinle"><span class="no">${t.no}. tel</span><span class="nt">${t.nota}</span><span class="ad">${t.ad.replace(/^Bam \((.*)\)$/, '$1')} (${t.yazilis})</span><span class="hz">${akHz(t.hz)} Hz</span></button>`;
+      return `<button class="akTelBtn" data-i="${i}" title="${t.no}. tel: ${t.ad} — dokun: seç ve doğru sesini dinle"><span class="no">${t.no}. tel</span><span class="nt">${t.nota}</span><span class="ad">${t.bati} · ${t.ad.replace(/^Bam \((.*)\)$/, '$1')}</span><span class="hz">${akHz(t.hz)} Hz</span></button>`;
     }).join('');
     akSegler();
   }
@@ -1659,7 +1659,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   function akBekleyen(){
     const iz = akort.iz, t = iz.teller[iz.secili];
     $('akTel').textContent = iz.mod === 'elle' ? `${t.no}. tel · ${t.nota}` : '—';
-    $('akHedef').textContent = iz.mod === 'elle' ? `${t.ad} (${t.yazilis} yazılır) · hedef ${akHz(t.hz)} Hz` : '';
+    $('akHedef').textContent = iz.mod === 'elle' ? `${t.bati} · ${t.ad} · hedef ${akHz(t.hz)} Hz` : '';
   }
   function akGoster(o, mesaj){
     const iz = akort.iz;
@@ -1678,7 +1678,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
       akort.sonSes = performance.now();
       const t = iz.teller[o.tel];
       $('akTel').textContent = `${t.no}. tel · ${t.nota}`;
-      $('akHedef').textContent = `${t.ad} (${t.yazilis} yazılır) · hedef ${akHz(t.hz)} Hz · duyulan ${akHz(o.freq)} Hz`;
+      $('akHedef').textContent = `${t.bati} · ${t.ad} · hedef ${akHz(t.hz)} Hz · duyulan ${akHz(o.freq)} Hz`;
       const C = $('akCent');
       C.classList.remove('eski', 'tam', 'yakin', 'uzak');
       $('akIbre').classList.add('ses');
