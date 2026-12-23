@@ -24,7 +24,7 @@ Makam müziği öğrenimi geleneksel olarak meşk yoluyla, yani hocayı dinleyip
 | **Ud ses motoru** | Toplamalı tel modeli: harmonikler mızrap noktasına göre ağırlıklandırılır, her biri kendi hızıyla söner (tizler daha çabuk). Perde tam, tını her seferinde aynı; Web Audio API ile tarayıcıda üretilir. |
 | **53 koma hassasiyetinde çalma** | Notalar SymbTr'deki koma değerlerinden frekansa çevrilir (La4 = 440 Hz referans). Arel-Ezgi-Uzdilek, 53 eşit koma ve karşılaştırma için Batı 12 ses akordu seçilebilir. |
 | **SymbTr eser yükleme** | SymbTr `.txt` dosyaları tek tek ya da klasör olarak yüklenebilir; makam ve forma göre listelenir. |
-| **Gömülü örnek eserler** | Uygulamanın içinde 6 örnek eser bulunur; internet bağlantısı olmadan, dosya doğrudan açıldığında da çalışır. |
+| **Gömülü örnek eserler** | Uygulamanın içinde, telif süresi dolmuş ya da anonim 10 örnek eser bulunur (kolaydan zora); internet bağlantısı olmadan, dosya doğrudan açıldığında da çalışır. |
 | **Parmak-tel önerisi** | Her nota için ud klavyesinde hangi telin hangi parmakla basılacağını maliyet temelli bir algoritmayla önerir; klavye ve akış şeridinde gösterir. |
 | **Öğren (meşk) modu** | Bir ölçüyü üç kez çalar, ardından bir sonraki ölçünün başını önizler; öğrenci ölçü ölçü ilerler. |
 | **Metronom ve BPM** | Eser 40–100 BPM arasında seçilen tempoda çalınır; kayıt sırasında metronom otomatik çalar. |
@@ -75,7 +75,25 @@ Uygulamanın tamamı tek bir `index.html` dosyasındadır (HTML + CSS + JavaScri
 
 ### SymbTr örnek eserleri
 
-Uygulamaya gömülü 6 örnek eser **SymbTr v2.4.3** veri setinden alınmıştır ([MTG/SymbTr](https://github.com/MTG/SymbTr)). Bu eserler **[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)** lisanslıdır; içerikleri değiştirilmeden sıkıştırılarak uygulamaya gömülmüştür. Ayrıntı için [`ornekler/BENIOKU.txt`](ornekler/BENIOKU.txt) dosyasına bakın.
+Uygulamaya gömülü 10 örnek eser **SymbTr v2.4.3** veri setinden alınmıştır ([MTG/SymbTr](https://github.com/MTG/SymbTr)). İki ayrı hak katmanı vardır:
+
+1. **Eserin kendisi (beste ve güfte):** Türkiye'de koruma, eser sahibinin ölümünü izleyen yıldan itibaren 70 yıl sürer (5846 sayılı FSEK, md. 27). Örnekler, bestecisi ve güftekârı 1955 ya da öncesinde ölmüş (koruma süresi dolmuş) eserlerden ya da anonim halk eserlerinden seçilmiştir. Ölüm yılları genel kaynaklardan alınmıştır; hukuki görüş değildir.
+2. **SymbTr'deki notaya alınmış hâli (veri):** **[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)**. Ticari olmayan kullanım, kaynak gösterme ve aynı lisansla paylaşma şartıyla kullanılabilir. Dosyalar değiştirilmeden sıkıştırılarak uygulamaya gömülmüştür.
+
+| # | Eser | Makam · usul | Besteci | Güfte |
+|---|---|---|---|---|
+| 1 | Dere Geliyor Dere | Hüseynî · Evfer | Anonim (türkü) | Anonim |
+| 2 | Sigaramın Dumanı | Uşşak · Sofyan | Anonim (türkü) | Anonim |
+| 3 | Pencereden Kuş Uçtu | Hicaz · Nîmsofyan | Anonim (türkü) | Anonim |
+| 4 | Âşık Oldur Kim Kılar | Rast · Curcuna | Hacı Ârif Bey (ö. 1885) | Fuzûlî (ö. 1556) |
+| 5 | Saçlarına Bağlanalı Ey Peri | Nihâvent · Curcuna | Rahmi Bey (ö. 1924) | Rahmi Bey |
+| 6 | Niçin Nâlendesin Öyle | Hüzzam · Düyek | Nikoğos Ağa (ö. 1885) | Ziya Paşa (ö. 1880) |
+| 7 | Kimseler Gelmez | Uşşak · Ağır aksak | Şevki Bey (ö. 1891) | Ahmet Rasim (ö. 1932) |
+| 8 | Olmaz İlaç Sîne-i Sad-pâreme | Segâh · Curcuna | Hacı Ârif Bey (ö. 1885) | Namık Kemal (ö. 1888) |
+| 9 | Muntazır Teşrîfine Hâzır Kayık | Kürdîlihicazkâr · Aksak | Hacı Ârif Bey (ö. 1885) | Nedîm (ö. 1730) |
+| 10 | Çeçen Kızı | Hüseynî · Nîmsofyan | Tanburî Cemil Bey (ö. 1916) | (saz eseri) |
+
+Ayrıntı için [`ornekler/BENIOKU.txt`](ornekler/BENIOKU.txt) dosyasına bakın.
 
 > Karaosmanoğlu, M. K. (2012). A Turkish makam music symbolic database for music information retrieval: SymbTr. *Proceedings of the 13th International Society for Music Information Retrieval Conference (ISMIR)*, 223–228.
 

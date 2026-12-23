@@ -10,6 +10,30 @@ Lisans: Creative Commons Atıf-GayriTicari-AynıLisanslaPaylaş 4.0
 (CC BY-NC-SA 4.0) — http://creativecommons.org/licenses/by-nc-sa/4.0/
 Bu dosyalar uygulamanın MIT lisansı kapsamında DEĞİLDİR.
 
+Eser seçimi ve telif (2026-12-24)
+--------------------------------
+Notaya alınmış hâlin lisansından (CC BY-NC-SA) ayrı olarak, eserin kendisi (beste,
+güfte) Türkiye'de sahibinin ölümünü izleyen yıldan itibaren 70 yıl korunur (FSEK md. 27).
+Buradaki 10 eserin bestecisi ve güftekârı 1955 ya da öncesinde ölmüştür ya da eser
+anonim halk eseridir (SymbTr künyesinde besteci "(Anonim)", güfte "[Anonim]").
+Künye bilgisi SymbTr .mu2 başlıklarından (58 = besteci, 59 = güftekâr) alınmıştır.
+
+  1. Dere Geliyor Dere            Hüseynî türkü    Anonim
+  2. Sigaramın Dumanı             Uşşak türkü      Anonim
+  3. Pencereden Kuş Uçtu          Hicaz türkü      Anonim
+  4. Âşık Oldur Kim Kılar         Rast şarkı       Hacı Ârif Bey (ö. 1885) / Fuzûlî (ö. 1556)
+  5. Saçlarına Bağlanalı Ey Peri  Nihâvent şarkı   Rahmi Bey (ö. 1924)
+  6. Niçin Nâlendesin Öyle        Hüzzam şarkı     Nikoğos Ağa (ö. 1885) / Ziya Paşa (ö. 1880)
+  7. Kimseler Gelmez              Uşşak şarkı      Şevki Bey (ö. 1891) / Ahmet Rasim (ö. 1932)
+  8. Olmaz İlaç Sîne-i Sad-pâreme Segâh şarkı      Hacı Ârif Bey (ö. 1885) / Namık Kemal (ö. 1888)
+  9. Muntazır Teşrîfine Hâzır Kayık Kürdîlihicazkâr şarkı  Hacı Ârif Bey (ö. 1885) / Nedîm (ö. 1730)
+ 10. Çeçen Kızı                   Hüseynî oyun havası (saz)  Tanburî Cemil Bey (ö. 1916)
+
+Çıkarılanlar: Cevr Olur (Şerif İçli, ö. 1956: koruma 2026 sonunda biter), El Zanneder
+(künyede besteci Mahmut Güzelgöz), Beni Sev ve Hâtır-ı Nâşâdı (güftekâr bilinmiyor,
+besteci 20. yy.), Ahter-i Düşkün (güftekâr Mehmet Sâdi Bey'in ölüm yılı doğrulanamadı).
+Ölüm yılları genel kaynaklardan alınmıştır; bu bir hukuki görüş değildir.
+
 Eserler index.html içine gömülüdür (gzip+base64), sayfa dosyadan açılsa da çalışır.
 Yeni eser eklemek için: .txt dosyasını buraya koy, adını liste.json'a ekle,
 sonra repo kökünde `node ornekler/gom.js` çalıştır.
