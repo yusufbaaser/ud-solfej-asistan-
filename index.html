@@ -335,6 +335,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   </section>
 </main>
 
+<script src="analiz.js"></script>
 <script>
 (() => {
   const A4_KOMA = 305;              // SymbTr: La4 = 305 koma = 440 Hz
@@ -1507,31 +1508,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   // ---------- Mikrofon + canlı perde tespiti (YIN) + akort ibresi ----------
   // "Dinle → Çal → Geri bildirim" modülünün 1. adımı: öğrencinin çaldığı/söylediği sesin
   // temel frekansını gerçek zamanlı bulur ve en yakın makam perdesine koma sapmasını ibrede gösterir.
-  function yinDetect(buf, sr, thresh = 0.12){
-    const n = buf.length, tauMax = Math.floor(n / 2);
-    const d = new Float32Array(tauMax);
-    for (let tau = 1; tau < tauMax; tau++){
-      let sum = 0;
-      for (let i = 0; i < tauMax; i++){ const diff = buf[i] - buf[i + tau]; sum += diff * diff; }
-      d[tau] = sum;
-    }
-    const cmnd = new Float32Array(tauMax); cmnd[0] = 1; let run = 0;
-    for (let tau = 1; tau < tauMax; tau++){ run += d[tau]; cmnd[tau] = run > 0 ? d[tau] * tau / run : 1; }
-    let tau = -1;
-    for (let t = 2; t < tauMax; t++){
-      if (cmnd[t] < thresh){ while (t + 1 < tauMax && cmnd[t + 1] < cmnd[t]) t++; tau = t; break; }
-    }
-    if (tau === -1){
-      let min = 1, mt = -1; for (let t = 2; t < tauMax; t++) if (cmnd[t] < min){ min = cmnd[t]; mt = t; }
-      if (min > 0.5 || mt < 0) return { freq: 0, prob: 0 }; tau = mt;
-    }
-    let better = tau;
-    if (tau > 1 && tau < tauMax - 1){
-      const s0 = cmnd[tau - 1], s1 = cmnd[tau], s2 = cmnd[tau + 1];
-      const adj = (s2 - s0) / (2 * (2 * s1 - s2 - s0)); if (isFinite(adj)) better = tau + adj;
-    }
-    return { freq: sr / better, prob: 1 - cmnd[tau] };
-  }
+  // Hesap çekirdeği (YIN, çerçeve eşikleri, segmentleme, değerlendirme) analiz.js'te.
   // AEU perdeleri — bir oktav (koma, dügah = 305 = La); perde adı oktav-bağımsızdır.
   // (Gerdâniye = Rast'ın, Muhayyer = Dügâh'ın oktavı olduğu için listede tek kez tutulur.)
   const MIC_PERDELER = [[296,'Rast'],[305,'Dügâh'],[310,'Dik Kürdî'],[313,'Segâh'],[318,'Çârgâh'],
@@ -1566,14 +1543,10 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   function micDongu(){
     if (!micAcik) return;
     micAnalyser.getFloatTimeDomainData(micBuf);
-    let rms = 0; for (let i = 0; i < micBuf.length; i++) rms += micBuf[i] * micBuf[i];
-    rms = Math.sqrt(rms / micBuf.length);
-    if (rms > 0.008){
-      const { freq, prob } = yinDetect(micBuf, ctx.sampleRate);
-      if (freq > 60 && freq < 1500 && prob > 0.5){
-        micGoster(freq);
-        if (recording) recData.push({ t: ctx.currentTime - recStart, koma: 305 + 53 * Math.log2(freq / 440) });
-      }
+    const c = Analiz.cerceveOlc(micBuf, ctx.sampleRate);
+    if (c){
+      micGoster(c.freq);
+      if (recording) recData.push({ t: ctx.currentTime - recStart, koma: c.koma });
     }
     micRAF = requestAnimationFrame(micDongu);
   }
@@ -1650,22 +1623,8 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     $('recStatus').textContent = 'Değerlendiriliyor…';
     analizEt();
   }
-  // Perde dizisini kararlı nota segmentlerine böl (ardışık, birbirine yakın komalar bir nota)
-  function segmentle(data){
-    const segs = []; let cur = null;
-    for (const p of data){
-      if (!cur || Math.abs(p.koma - cur.ort) > 1.8){
-        if (cur && cur.n >= 4) segs.push(cur);
-        cur = { sum: p.koma, n: 1, ort: p.koma, t0: p.t, t1: p.t };
-      } else { cur.sum += p.koma; cur.n++; cur.ort = cur.sum / cur.n; cur.t1 = p.t; }
-    }
-    if (cur && cur.n >= 4) segs.push(cur);
-    return segs;
-  }
-  // İki koma değeri arasındaki oktav-bağımsız farkı [-26.5, 26.5] koma aralığında verir
-  function komaFark(a, b){ let d = a - b; d = ((d % 53) + 53 + 26.5) % 53 - 26.5; return d; }
+  // Kayıt ölçümlerini beklenen ölçü notalarıyla karşılaştırır (hesap: Analiz.degerlendir) ve sonucu gösterir.
   function analizEt(){
-    const segs = segmentle(recData);
     let hedef = [];
     if (notes.length && measures.length > 1){
       const m = (learnMode && stepIdx >= 0) ? currentMeasure(stepIdx) : 0;
@@ -1673,27 +1632,25 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     }
     if (!hedef.length){
       // Eser/ölçü yoksa: yalnızca çalınan perdeleri listele
+      const segs = Analiz.segmentle(recData);
       if (!segs.length){ $('recResult').innerHTML = '<div class="muted">Ses algılanamadı. Mikrofona daha yakın, net çal.</div>'; $('recResult').hidden = false; $('recStatus').textContent = ''; return; }
       let rows = segs.map(s => { const kk = ((Math.round(s.ort) - 296) % 53 + 53) % 53 + 296; let p = '', bd = 1e9; for (const [kc, ad] of MIC_PERDELER){ const dd = Math.abs(kk - kc); if (dd < bd){ bd = dd; p = ad; } } return `<tr><td>${p}</td><td>${(s.t1 - s.t0).toFixed(2)} sn</td></tr>`; }).join('');
       $('recResult').innerHTML = `<div style="font-weight:700;margin-bottom:4px">Çaldığın perdeler:</div><table>${rows}</table><div class="muted" style="margin-top:6px">Perde doğruluğu için soldan bir eser seçip Öğren moduyla bir ölçü seç.</div>`;
       $('recResult').hidden = false; $('recStatus').textContent = 'Hazır.'; return;
     }
-    // Sıralı eşleştirme: i. segment ↔ i. beklenen nota
-    let rows = '', ok = 0;
-    for (let i = 0; i < hedef.length; i++){
-      const h = hedef[i], hk = komaOf(h), ad = notaSolfej(h.name);
-      const s = segs[i];
-      if (!s){ rows += `<tr><td>${ad}</td><td class="rBad">çalınmadı</td></tr>`; continue; }
-      const dev = komaFark(s.ort, hk), a = Math.abs(dev);
-      const cls = a < 1 ? 'rOk' : a < 2.5 ? 'rNear' : 'rBad';
-      const txt = a < 1 ? '✓ tam' : (dev > 0 ? '+' : '') + dev.toFixed(1) + ' koma ' + (dev > 0 ? 'tiz' : 'pes');
-      if (a < 2.5) ok++;
-      rows += `<tr><td>${ad}</td><td class="${cls}">${txt}</td></tr>`;
-    }
-    const oran = ok / hedef.length;
+    const sonuc = Analiz.degerlendir(recData, hedef.map(komaOf));
+    const segs = sonuc.segs, ok = sonuc.yeterli, oran = sonuc.oran;
+    const SINIF = { tam: 'rOk', yakin: 'rNear', kotu: 'rBad', yok: 'rBad' };
+    let rows = '';
+    sonuc.notalar.forEach((r, i) => {
+      const ad = notaSolfej(hedef[i].name), dev = r.sapma;
+      const txt = r.durum === 'yok' ? 'çalınmadı' : r.durum === 'tam' ? '✓ tam'
+        : (dev > 0 ? '+' : '') + dev.toFixed(1) + ' koma ' + (dev > 0 ? 'tiz' : 'pes');
+      rows += `<tr><td>${ad}</td><td class="${SINIF[r.durum]}">${txt}</td></tr>`;
+    });
     let html = `<div style="font-weight:700;margin-bottom:4px">Sonuç: ${hedef.length} notadan ${ok}'i yeterli perdede</div><table>${rows}</table>`;
     if (segs.length !== hedef.length) html += `<div class="muted" style="margin-top:6px">${hedef.length} nota beklenirken ${segs.length} ayrı ses algılandı — fazla/eksik nota ya da ritim kayması olabilir.</div>`;
-    if (oran >= 0.8){
+    if (sonuc.basarili){
       const idx = BPM_LIST.indexOf(siraBpm);
       html += idx < BPM_LIST.length - 1
         ? `<div class="rOk" style="margin-top:8px">👏 Güzel! Bir üst tempoya geç: <b>${BPM_LIST[idx + 1]} BPM</b>.</div>`
@@ -1950,100 +1907,20 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     }
   }
   // ---------- Ölçü sınırları ----------
-  // Türk Musikisi usul tablosu — bir ölçünün Pay/Payda toplam değeri.
-  // Her usulün "pay/payda" vuruş değeri (örn. Aksak = 9/8 = 1.125).
-  const USUL_OLCU = {
-    // Küçük usuller
-    'nimsofyan': 2/4,
-    'sofyan': 4/4,
-    'turkaksagi': 5/8,
-    'semai': 3/4,
-    'yuruksemai': 6/8,
-    'devrihindi': 7/8,
-    'devrituran': 7/8,
-    'duyek': 8/8,
-    'ciftduyek': 16/8,
-    'aksak': 9/8,
-    'aksaksemai': 10/8,
-    'curcuna': 10/16,
-    'oynak': 9/16,
-    'raksaksagi': 9/4,
-    'nimdevir': 7/4,
-    // Büyük usuller — pedagojik olarak bölünür
-    'muhammes': 32/4,
-    'hafif': 32/4,
-    'berefsan': 32/4,
-    'nimhafif': 16/4,
-    'fahte': 20/4,
-    'nimfahte': 10/4,
-    'cenber': 24/4,
-    'cember': 24/4,
-    'devrikebir': 28/4,
-    'devrirevan': 14/4,
-    'evsat': 26/4,
-    'nimevsat': 13/4,
-    'fer': 16/4,
-    'frenkcin': 14/4,
-    'lenkfahte': 20/4,
-    'nimsakil': 24/4,
-    'sakil': 48/4,
-    'zencir': 120/4,
-    'darbifetih': 88/4,
-    'darbfeth': 88/4,
-    'nimdarbifetih': 44/4,
-    'remel': 28/4,
-  };
-  // Usul isminden pay/payda değeri. Alt çizgi ve boşluk normalize edilir.
-  function usulOlcuDegeri(usul){
-    if (!usul) return null;
-    const k = usul.toLowerCase().trim().replace(/[_\s\-]/g, '');
-    return USUL_OLCU[k] !== undefined ? USUL_OLCU[k] : null;
-  }
+  // Usul tablosu ve Pay/Payda ile ölçü bölme analiz.js'te (Analiz.olcuSinirlari).
   // Usul görünen ad (örn. "aksak" → "9/8", "muhammes" → "32/4")
   function usulGosterim(usul){
-    const v = usulOlcuDegeri(usul);
+    const v = Analiz.usulOlcuDegeri(usul);
     if (v === null) return '?';
-    // Pay/Payda'yı güzel göster
     for (const payda of [4, 8, 16]){
       const pay = Math.round(v * payda);
       if (Math.abs(v - pay / payda) < 0.001) return `${pay}/${payda}`;
     }
     return v.toFixed(3);
   }
-  // Pedagojik ölçü hedefi — büyük usuller için böl (bir ölçü çok uzun olmasın)
-  function pedagojikOlcu(usul){
-    const olcu = usulOlcuDegeri(usul);
-    if (olcu === null) return 1.0;  // bilinmeyen usul → 4/4 varsayımı
-    if (olcu >= 8) return olcu / 4;   // ÇOK büyük (Muhammes, Sakil, Darb-ı Fetih…) → çeyreği
-    if (olcu >= 4) return olcu / 2;   // Büyük (Fahte, Çenber, Devrikebir…) → yarısı
-    return olcu;                       // Küçük (Aksak, Semai, Düyek…) → tam ölçü
-  }
   let measures = [];
   function computeMeasures(){
-    measures = [];
-    if (!notes.length) return;
-    const usul = current ? current.usul : '';
-    const TARGET = pedagojikOlcu(usul);
-    let acc = 0;
-    measures.push(0);
-    let anyRhythm = false;
-    for (let i = 0; i < notes.length; i++){
-      const n = notes[i];
-      const v = (n.pay && n.payda) ? n.pay / n.payda : 0;
-      if (v > 0) anyRhythm = true;
-      acc += v;
-      if (acc >= TARGET - 0.005){
-        acc -= TARGET;
-        if (i + 1 < notes.length) measures.push(i + 1);
-      }
-    }
-    measures.push(notes.length);
-    // Fallback: Pay/Payda yoksa 8-nota blokları
-    if (!anyRhythm || measures.length < 3){
-      measures = [];
-      for (let i = 0; i < notes.length; i += 8) measures.push(i);
-      measures.push(notes.length);
-    }
+    measures = Analiz.olcuSinirlari(notes, current ? current.usul : '');
   }
   function currentMeasure(i){
     for (let m = measures.length - 2; m >= 0; m--){
