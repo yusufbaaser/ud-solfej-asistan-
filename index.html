@@ -417,10 +417,13 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
 
   // ---------- frekans hesapları ----------
   const komaOf = n => tuning === 'ae' ? n.kAE : n.k53;
+  // Udun gerçek sesi: yazılış perdesinden bir oktav + bir dörtlü pes (Bolahenk; Analiz.BOLAHENK = −75 koma;
+  // Batı 12 ses ayarında aynı aralık 17 yarım ses). Örnek: Dügâh (La4 yazılır) 165 Hz, Nevâ (Re5) 220 Hz.
+  // Çalma, Hz gösterimi ve solfej sesi bunu kullanır: uygulama öğrencinin udunun perdesinde çalar
+  // (akort ekranı ve kayıt değerlendirmesiyle aynı perde).
   function freqOf(n){
-    let k = komaOf(n);
-    if (tuning === '12') k = A4_KOMA + Math.round((n.k53 - A4_KOMA) / KOMA_PER_SEMI) * KOMA_PER_SEMI;
-    return 440 * Math.pow(2, (k - A4_KOMA) / 53);
+    if (tuning === '12') return 440 * Math.pow(2, (Math.round((n.k53 - A4_KOMA) / KOMA_PER_SEMI) - 17) / 12);
+    return 440 * Math.pow(2, (komaOf(n) + Analiz.BOLAHENK - A4_KOMA) / 53);
   }
   function centsFromWestern(n){
     const semis = (komaOf(n) - A4_KOMA) / KOMA_PER_SEMI;
@@ -1255,7 +1258,8 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     const aday = Object.keys(SOLFEJ_INSAN).filter(k => SOLFEJ_INSAN[k].h === hece && insanBuf[k]);
     if (!aday.length) return false;
     const fs = aday.map(k => SOLFEJ_INSAN[k].f), lo = Math.min(...fs), hi = Math.max(...fs);
-    f /= 2;                                     // udun en az bir oktav altında (maskelenmesin)
+    // f udun gerçek sesi (freqOf). Ses, udla aynı perde sınıfında, örnek aralığına (A2–G4) oktavla yerleşir:
+    // çoğu notada udla aynı perdede (hocanın uda eşlik ederek söylemesi gibi).
     while (f > hi * 1.19) f /= 2;               // örnek aralığının dışındaki nota → oktavla içeri
     while (f < lo / 1.19) f *= 2;
     let k = aday[0];
@@ -1313,8 +1317,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     const aday = Object.keys(SOLFEJ_INSAN2).filter(k => SOLFEJ_INSAN2[k].h === hece && insanBuf2[k]);
     if (!aday.length) return false;
     const fs = aday.map(k => SOLFEJ_INSAN2[k].f), lo = Math.min(...fs), hi = Math.max(...fs);
-    f /= 2;
-    while (f > hi * 1.19) f /= 2;
+    while (f > hi * 1.19) f /= 2;               // f udun gerçek sesi; oktavla örnek aralığına (bkz. insanSolfej)
     while (f < lo / 1.19) f *= 2;
     let k = aday[0];
     for (const a of aday) if (Math.abs(Math.log(f / SOLFEJ_INSAN2[a].f)) < Math.abs(Math.log(f / SOLFEJ_INSAN2[k].f))) k = a;
@@ -1560,7 +1563,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
       }
       return;
     }
-    const seq = [['Do',262],['Re',294],['Mi',330],['Fa',349],['Sol',392],['La',440],['Si',494]];
+    const seq = [['Do',131],['Re',147],['Mi',165],['Fa',175],['Sol',196],['La',220],['Si',247]];   // erkek sesi aralığı
     let t = ctx.currentTime + 0.12;
     seq.forEach(([h, fr]) => {
       singSolfej({ name: h, rest: false, freq: fr }, t, 0.55, ctx.destination, true);
