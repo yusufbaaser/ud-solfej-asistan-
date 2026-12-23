@@ -35,10 +35,10 @@ Her senaryoda bir ud teli bilinen bir sapmayla (−250…+120 cent) akordu kaym�
 
 | Ölçüt (2026-12-24) | ideal | gerçekçi | zor |
 |---|---|---|---|
-| Okuma hatası %95 (cent) | 0,04 | 1,2 | 1,8 |
+| Okuma hatası %95 (cent) | 0,04 | 1,2 | 1,7 |
 | Otomatik modda doğru tel / oktav hatası | %100 / %0 | %100 / %0 | %100 / %0 |
 | Yanlış ✓ (sapma ≥ 8 cent) | %0 | %0 | %0 |
-| Kaçan ✓ (sapma ≤ 2 cent, iki vuruşta) | %0 | %0 | %19 |
+| Kaçan ✓ (sapma ≤ 2 cent, iki vuruşta) | %0 | %0 | %26 |
 | Okunabilir süre, tek vuruş (medyan) | 1,5 sn | 1,0 sn | 0,6 sn |
 
 Geliştirme sırasında bu ölçüm iki hatayı yakaladı: ince ayardaki parabolik ara değerin işareti ters
