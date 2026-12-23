@@ -86,7 +86,7 @@ Solfej heceleri Piper Türkçe **fettah** sesiyle üretilmiştir ([rhasspy/piper
 ## Bilinen sınırlamalar
 
 - **Solfej sesi:** Ses doğallığı üzerinde çalışılmaktadır (bkz. [Solfej sisteminin durumu](#solfej-sisteminin-durumu)).
-- **Ritim değerlendirmesi:** Kayıt analizi şu an perde odaklıdır; notaların zamanlamasının (erken/geç) metronomla karşılaştırılması tamamlanmamıştır.
+- **Kayıt değerlendirmesi:** Sentetik test kümesinde ölçüldü ([test/README.md](test/README.md)). Perde ölçümü doğru, ama tekrarlanan ya da atlanan notalarda notaların eşleştirmesi kayıyor ve doğru çalınan notalar hatalı gösterilebiliyor. Ritim (zamanlama) henüz değerlendirilmiyor. Yeniden tasarım sürüyor.
 - **Ölçü bölme ve SymbTr v3.0 uyumu:** Ölçü bölme usul tablosuna ve nota sürelerine dayanır; bazı usullerde ve SymbTr v3.0 dosyalarında iyileştirme gerekmektedir.
 - **Süsleme notaları:** Trill, mordan, çarpma gibi süslemelerin müzikal icrası henüz uygulanmamıştır.
 
@@ -102,7 +102,9 @@ Solfej heceleri Piper Türkçe **fettah** sesiyle üretilmiştir ([rhasspy/piper
 
 | Yol | İçerik |
 |---|---|
-| `index.html` | Uygulamanın tamamı |
+| `index.html` | Uygulama: arayüz, ses motoru, çalma, öğren modu |
+| `analiz.js` | Değerlendirmenin hesap çekirdeği: YIN perde tespiti, segmentleme, karşılaştırma, ölçü bölme. Tarayıcıda ve Node test düzeneğinde aynı dosya kullanılır |
+| `test/` | Değerlendirme test düzeneği: sentetik ud icraları ve ölçüm raporları ([test/README.md](test/README.md)) |
 | `ornekler/` | Gömülü örnek eserlerin kaynak dosyaları, eser listesi ve gömme betiği (`gom.js`) |
 | `ses/` | Solfej hece örneklerini üreten araçlar (`solfej_gom.js`, `psola.js`); `harmonik.js` deneysel bir modüldür ve uygulamaya bağlı değildir |
 

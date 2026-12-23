@@ -1,0 +1,72 @@
+# Değerlendirme test düzeneği
+
+Uygulamanın "kaydet ve değerlendir" özelliğini **ölçmek** için kullanılan düzenek. Doğru cevabı bilinen
+sentetik ud icraları üretir, uygulamanın değerlendirme kodunu (`analiz.js`) bunlar üzerinde çalıştırır ve
+sistemin söylediklerini cevap anahtarıyla karşılaştırır. Her algoritma değişikliği aynı test kümesinde
+ölçülür; böylece bir değişikliğin gerçekten iyileştirme olup olmadığı sayıyla görülür.
+
+```
+node test/olc.js              # tam küme (3 koşul × 7 icra tipi × 30 = 630 senaryo, ~1,5 dk)
+node test/olc.js --n 5        # hızlı deneme
+node test/olc.js --wav 9      # ilk 9 senaryonun sesini test/cikti/ altına WAV olarak yazar (dinlemek için)
+node test/olc.js --ad yeni    # raporu test/sonuclar/yeni.md olarak yazar
+```
+
+Bağımlılık yoktur (yalnız Node). Eserler `C:/Users/baser/SymbTr/txt` klasöründen (2200 eser) okunur;
+yoksa `SYMBTR_DIR` ortam değişkeniyle belirtilir, o da yoksa `ornekler/` kullanılır. Sabit tohum
+(`--tohum`, varsayılan 2026) sayesinde her çalıştırma aynı test kümesini üretir.
+
+## Bileşenler
+
+| Dosya | Görev |
+|---|---|
+| `ortak.js` | Tohumlu rastgelelik, SymbTr okuma (uygulamadaki kurallarla aynı), BPM → süre, WAV yazma |
+| `sentez.js` | Sentetik ud sesi: Karplus-Strong + kesirli gecikme, çift tel, mızrap konumu ve darbesi, çekme (legato), tını taşması, gövde rezonansı, oda yankısı, gürültü, mikrofon karakteri, hoparlörden sızan metronom |
+| `senaryo.js` | SymbTr'den ölçü seçimi, öğrenci icrası ve bilinçli hatalar, cevap anahtarı; akustik koşullar (`KOSULLAR`) |
+| `yakalama.js` | Uygulamanın bugünkü kayıt yönteminin benzetimi (~60 Hz düzensiz kare, 2048 örnek pencere) |
+| `olc.js` | Çalıştırma, puanlama, rapor (`sonuclar/*.md`, `sonuclar/*.json`) |
+
+## Neyi ölçer, neyi ölçmez
+
+Sentezleyici perdeyi 0,01 koma içinde üretir (YIN ile doğrulandı) ve gerçek udun perde tespitini
+zorlaştıran özelliklerini bilinçli olarak içerir. Yine de **sentetik sinyal gerçek udun yerini tutmaz.**
+Bu düzenek değerlendirme **mantığını** (segmentleme, hizalama, karar) güvenilir biçimde sınar. Akustik
+sağlamlık için gerçek ud kayıtlarıyla doğrulama gerekir. Örneğin sentetik sesin temel frekansı güçlüdür,
+bu yüzden oktav hatası üretmez; gerçek udda bu farklı olabilir.
+
+Koşul parametreleri (`KOSULLAR`) bir tahmindir: `ideal` zorluksuz, `gercekci` sessiz bir oda ve iyi bir
+mikrofon, `zor` dizüstü mikrofonu, yankılı oda, gürültü ve belirgin metronom sızıntısıdır.
+
+## Baseline bulguları (2026-12-23, `sonuclar/baseline.md`)
+
+Ölçülen sistem: sıralı eşleştirmeli ilk sürüm.
+
+1. **Doğru çalan öğrenci haksız yere uyarılıyor.** Kusursuz çalınmış ölçülerin %57'sinde (ideal koşul)
+   en az bir notaya kırmızı uyarı veriliyor. Sistemin kırmızı uyarılarının yalnızca %11–17'si gerçekten
+   hatalı bir notaya düşüyor.
+2. **Ana neden tekrarlanan notalar.** Art arda aynı perde, sessizlikle ayrılmadığı için tek segment
+   sayılıyor; sıralı eşleştirme o noktadan sonra kayıyor. Tekrarsız ölçülerde notaların %89'u doğru
+   raporlanırken, tekrarlı ölçülerde bu oran %50'ye düşüyor (ideal koşul). Ölçülerin yarısından fazlasında
+   tekrarlı nota var.
+3. **Atlanan ya da fazla nota bütün raporu bozuyor.** Böyle bir hatadan sonra gelen doğru notaların
+   %78–84'üne kırmızı uyarı veriliyor. Atlanan notanın kendisi ancak %17–21 oranında (ideal ve
+   gerçekçi koşul) doğru yerde "çalınmadı" olarak gösteriliyor.
+4. **Perde tespiti sağlam, ölçümleri kaybettiren ses eşiği.** YIN, notanın içindeki karelerde ya doğru
+   perdeyi (±0,5 koma) buluyor ya da ölçüm üretmiyor; yanlış perde ya da oktav hatası görülmedi. Ölçüm
+   kaybının kaynağı sabit RMS eşiği (0,008): ud notası sönümlenirken yaklaşık 0,5 saniyede bu eşiğin altına
+   iniyor. Kareler ideal koşulda %44, zor koşulda %86 oranında boş. Eşik mutlak olduğu için sonuç mikrofon
+   kazancına bağlı. Zor koşulda kısa segmentler atıldığı için notalar tamamen kayboluyor.
+5. **Eşleşen notalarda koma ölçümü çok doğru.** Hizalama doğru olduğunda bildirilen sapmanın hatası
+   medyan 0,00–0,04 komadır (zor koşulda 0,31). Sorun ölçümde değil, hangi ölçümün hangi notaya ait
+   olduğunun belirlenmesinde.
+6. **Ritim ölçülmüyor.** Zamanlama hataları raporlanamıyor; ayrıca kaydın bir zaman referansı yok.
+   Öğrencinin ölçüye ne zaman girdiği tanımsız.
+
+## Sıradaki adımlar (her biri bu düzenekle ölçülerek)
+
+1. Ham ses kaydı ve sabit adımlı özellik çıkarma (perde, güvenilirlik, enerji); mutlak eşik yerine
+   kayda göre uyarlanan eşik.
+2. Onset (nota başlangıcı) tespiti: tekrarlanan notaları ayırmak için.
+3. Hizalama: beklenen ve çalınan diziler arasında atlama ve eklemeye toleranslı eşleştirme.
+4. Zaman referansı (sayım) ve ritim değerlendirmesi.
+5. Gerçek ud kayıtlarıyla doğrulama.
