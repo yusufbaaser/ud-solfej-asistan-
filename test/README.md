@@ -25,6 +25,27 @@ yoksa `SYMBTR_DIR` ortam değişkeniyle belirtilir, o da yoksa `ornekler/` kulla
 | `senaryo.js` | SymbTr'den ölçü seçimi, öğrenci icrası ve bilinçli hatalar, cevap anahtarı; akustik koşullar (`KOSULLAR`) |
 | `yakalama.js` | Uygulamanın bugünkü kayıt yönteminin benzetimi (~60 Hz düzensiz kare, 2048 örnek pencere) |
 | `olc.js` | Çalıştırma, puanlama, rapor (`sonuclar/*.md`, `sonuclar/*.json`) |
+| `akort.js` | Akort aletinin ölçümü (aşağıda) |
+
+## Akort aleti ölçümü (`node test/akort.js`, `sonuclar/akort.md`)
+
+Her senaryoda bir ud teli bilinen bir sapmayla (−250…+120 cent) akordu kaymış olarak sentezlenir ve iki kez
+çalınır; tarayıcıdaki gibi ~30 Hz'te 4096 örneklik pencerelerle `Analiz.AkortIzleyici`'ye verilir. Elle mod
+(tel seçili) ve otomatik mod (tel bilinmiyor) ayrı ölçülür. 3 koşul × 196 senaryo, ~1 dk.
+
+| Ölçüt (2026-12-24) | ideal | gerçekçi | zor |
+|---|---|---|---|
+| Okuma hatası %95 (cent) | 0,05 | 1,2 | 1,7 |
+| Otomatik modda doğru tel / oktav hatası | %100 / %0 | %100 / %0 | %100 / %0 |
+| Yanlış ✓ (sapma ≥ 8 cent) | %0 | %0 | %0 |
+| Kaçan ✓ (sapma ≤ 2 cent, iki vuruşta) | %0 | %0 | %29 |
+| Okunabilir süre, tek vuruş (medyan) | 1,3 sn | 0,9 sn | 0,5 sn |
+
+Geliştirme sırasında bu ölçüm iki hatayı yakaladı: ince ayardaki parabolik ara değerin işareti ters
+olduğu için ara değer hiç uygulanmıyordu (tiz tellerde 4 cent sistematik hata), ve tel tek vuruşta
+sönümlendiği için 0,8 sn kesintisiz akort şartı neredeyse hiç sağlanamıyordu (✓ artık vuruşlar arasında
+birikir, akort dışı kararlı bir okuma sayacı sıfırlar). Zor koşuldaki kaçan ✓'ler üçüncü vuruşta gelir.
+Sınır: sentetik tellerin sönümü (t60 ≈ 1,3–2 sn) gerçek udunkinden kısa olabilir; gerçek kayıtla doğrulanacak.
 
 ## Neyi ölçer, neyi ölçmez
 

@@ -1,0 +1,54 @@
+{
+  "tohum": 2026,
+  "tekrar": 2,
+  "ozet": {
+    "ideal": {
+      "senaryo": 196,
+      "hataMedyan": 0.005591761165680695,
+      "hata95": 0.04500047816684116,
+      "hataBam95": 0.03253042079696833,
+      "hataOto95": 0.04273745428265485,
+      "ilkOkuma": 0.11866666666666664,
+      "okunabilir": 1.3186666666666684,
+      "okunabilir10": 0.9520000000000006,
+      "otoDogru": 1,
+      "otoBelirsiz": 0,
+      "otoOktav": 0,
+      "otoYanlis": 0,
+      "yanlisTamam": 0,
+      "kacanTamam": 0
+    },
+    "gercekci": {
+      "senaryo": 196,
+      "hataMedyan": 0.47854095189777723,
+      "hata95": 1.2185190658952365,
+      "hataBam95": 1.1462096653067997,
+      "hataOto95": 1.2346601953551346,
+      "ilkOkuma": 0.11866666666666664,
+      "okunabilir": 0.9186666666666672,
+      "okunabilir10": 0.6519999999999999,
+      "otoDogru": 0.9998870056497176,
+      "otoBelirsiz": 0,
+      "otoOktav": 0.00011299435028248587,
+      "otoYanlis": 0,
+      "yanlisTamam": 0,
+      "kacanTamam": 0
+    },
+    "zor": {
+      "senaryo": 196,
+      "hataMedyan": 0.6375195487278926,
+      "hata95": 1.6650129638287212,
+      "hataBam95": 1.7757138998794062,
+      "hataOto95": 1.6527270300717238,
+      "ilkOkuma": 0.15199999999999997,
+      "okunabilir": 0.5186666666666666,
+      "okunabilir10": 0.38533333333333325,
+      "otoDogru": 0.9995695221696083,
+      "otoBelirsiz": 0,
+      "otoOktav": 0.00043047783039173483,
+      "otoYanlis": 0,
+      "yanlisTamam": 0,
+      "kacanTamam": 0.2857142857142857
+    }
+  }
+}

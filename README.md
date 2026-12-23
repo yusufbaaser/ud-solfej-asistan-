@@ -28,6 +28,7 @@ Makam müziği öğrenimi geleneksel olarak meşk yoluyla, yani hocayı dinleyip
 | **Parmak-tel önerisi** | Her nota için ud klavyesinde hangi telin hangi parmakla basılacağını maliyet temelli bir algoritmayla önerir; klavye ve akış şeridinde gösterir. |
 | **Öğren (meşk) modu** | Bir ölçüyü üç kez çalar, ardından bir sonraki ölçünün başını önizler; öğrenci ölçü ölçü ilerler. |
 | **Metronom ve BPM** | Eser 40–100 BPM arasında seçilen tempoda çalınır; kayıt sırasında metronom otomatik çalar. |
+| **Ud akort aleti** | Ud tellerine özel akort: otomatik mod çalınan teli kendisi bulur, elle modda tel seçilir ve akortlanınca sıradaki tele geçilir. Tel kartına dokununca o telin doğru sesi ud sesiyle çalar (kulakla akort). Bolahenk, bam teli Mi ya da Fa#. Cent hassasiyetinde gösterge; ortam gürültüsünü de bildirir. Sentetik testte okuma hatası %95 durumda 2 centin altında ([test/README.md](test/README.md)). |
 | **Mikrofonla perde tespiti** | YIN algoritmasıyla (de Cheveigné & Kawahara, 2002) canlı temel frekans tespiti; akort ibresinde en yakın makam perdesi ve koma sapması gösterilir. |
 | **Koma sapması değerlendirmesi** | Öğrenci seçili ölçüyü çalıp kaydeder; çalınan perdeler beklenen notalarla karşılaştırılır ve nota nota koma sapması raporlanır. Başarılı icrada bir üst tempo önerilir. |
 
@@ -62,8 +63,9 @@ Uygulamanın tamamı tek bir `index.html` dosyasındadır (HTML + CSS + JavaScri
 
 1. Uygulamayı tarayıcıda açın (canlı demo bağlantısı ya da `index.html`).
 2. Sol panelde **Örnek eserler** ile gömülü eserleri açın ya da kendi SymbTr `.txt` dosyalarınızı yükleyin.
-3. Çalma, akort, BPM ve solfej seçeneklerini deneyin; **📚 Öğren** ile ölçü ölçü çalışın.
-4. Mikrofonla değerlendirme için bir ölçü seçin, tempoyu belirleyin ve **🔴 Kaydet ve değerlendir** ile çalın.
+3. Udunuzu **🎻 Akort** ile akort edin (mikrofon izni gerekir).
+4. Çalma, BPM ve solfej seçeneklerini deneyin; **📚 Öğren** ile ölçü ölçü çalışın.
+5. Mikrofonla değerlendirme için bir ölçü seçin, tempoyu belirleyin ve **🔴 Kaydet ve değerlendir** ile çalın.
 
 > **Not:** Mikrofon, tarayıcı güvenlik kuralları gereği yalnızca `https://` üzerinden (ya da `localhost`) çalışır. `index.html` doğrudan dosya olarak açıldığında çalma ve solfej çalışır, mikrofon özellikleri çalışmaz.
 
@@ -103,8 +105,8 @@ Solfej heceleri Piper Türkçe **fettah** sesiyle üretilmiştir ([rhasspy/piper
 | Yol | İçerik |
 |---|---|
 | `index.html` | Uygulama: arayüz, ses motoru, çalma, öğren modu |
-| `analiz.js` | Değerlendirmenin hesap çekirdeği: YIN perde tespiti, segmentleme, karşılaştırma, ölçü bölme. Tarayıcıda ve Node test düzeneğinde aynı dosya kullanılır |
-| `test/` | Değerlendirme test düzeneği: sentetik ud icraları ve ölçüm raporları ([test/README.md](test/README.md)) |
+| `analiz.js` | Değerlendirmenin ve akort aletinin hesap çekirdeği: YIN perde tespiti, segmentleme, karşılaştırma, ölçü bölme, ud telleri ve akort izleyicisi. Tarayıcıda ve Node test düzeneğinde aynı dosya kullanılır |
+| `test/` | Değerlendirme ve akort test düzeneği: sentetik ud icraları ve ölçüm raporları ([test/README.md](test/README.md)) |
 | `ornekler/` | Gömülü örnek eserlerin kaynak dosyaları, eser listesi ve gömme betiği (`gom.js`) |
 | `ses/` | Solfej hece örneklerini üreten araçlar (`solfej_gom.js`, `psola.js`); `harmonik.js` deneysel bir modüldür ve uygulamaya bağlı değildir |
 

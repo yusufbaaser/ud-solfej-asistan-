@@ -128,6 +128,44 @@ canvas{display:block}
 #recResult{margin-top:12px;font-size:13px}
 #recResult table{width:100%;border-collapse:collapse;margin-top:4px}
 #recResult td{padding:4px 6px;border-bottom:1px solid var(--line)}
+/* Akort ekranı (ud tellerine özel akort aleti) */
+#akortEkran{position:fixed;inset:0;background:var(--bg);z-index:900;display:none;flex-direction:column}
+#akortEkran.on{display:flex}
+#akortEkran .ust{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+#akortEkran .ust h3{margin:0;font-size:17px}
+#akortEkran .ust .alt{font-size:12px;color:var(--muted)}
+.seg{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg .lbl{font-size:12px;color:var(--muted);padding:0 8px}
+.seg button{border:0;border-radius:0;background:transparent;padding:6px 12px}
+.seg button.on{background:var(--accent);color:#fff}
+#akKapat{margin-left:auto;background:transparent;border:0;font-size:26px;padding:2px 10px}
+#akOrta{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;min-height:0;text-align:center}
+#akTel{font-size:clamp(20px,4vw,30px);font-weight:700}
+#akHedef{font-size:14px;color:var(--muted);min-height:21px}
+#akCent{font-size:clamp(64px,16vw,140px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--muted);transition:opacity .2s}
+#akCent.tam{color:#2ecc71}
+#akCent.yakin{color:#f39c12}
+#akCent.uzak{color:#e74c3c}
+#akCent.eski{opacity:.35}
+#akGosterge{position:relative;width:min(640px,92vw);height:46px;border-radius:10px;background:var(--grid);border:1px solid var(--line);margin:8px 0 22px}
+#akYesil{position:absolute;top:0;bottom:0;left:47%;width:6%;background:rgba(46,204,113,.4)}
+#akGosterge .orta{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.5}
+#akIbre{position:absolute;top:-7px;bottom:-7px;width:6px;left:50%;transform:translateX(-50%);border-radius:3px;background:var(--ink);transition:left .08s linear;opacity:.2}
+#akIbre.ses{opacity:1}
+#akGosterge .etk{position:absolute;bottom:-20px;font-size:11px;color:var(--muted);transform:translateX(-50%)}
+#akIpucu{font-size:clamp(16px,3vw,22px);font-weight:600;min-height:32px}
+#akTutma{width:min(320px,70vw);height:6px;border-radius:3px;background:var(--grid);overflow:hidden;margin-bottom:8px}
+#akTutma i{display:block;height:100%;width:0;background:#2ecc71;transition:width .1s}
+#akTeller{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:12px 16px 8px;border-top:1px solid var(--line);background:var(--panel)}
+.akTelBtn{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 4px;line-height:1.2;min-width:0}
+.akTelBtn .no{font-size:11px;color:var(--muted)}
+.akTelBtn .nt{font-size:22px;font-weight:800}
+.akTelBtn .ad,.akTelBtn .hz{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.akTelBtn.secili{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.akTelBtn.tamam{background:rgba(46,204,113,.14)}
+.akTelBtn.tamam .nt::after{content:' ✓';color:#2ecc71}
+#akDurum{font-size:12px;color:var(--muted);padding:0 16px 10px;background:var(--panel);text-align:center}
+@media (max-width:560px){#akTeller{grid-template-columns:repeat(3,1fr)}}
 #recResult td:first-child{font-weight:700;width:38%}
 .rOk{color:#2ecc71;font-weight:700}
 .rNear{color:#e67e22;font-weight:700}
@@ -183,6 +221,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
       <h1>Ud ve Solfej Asistanı <span class="muted" style="font-weight:400;font-size:15px">— prototip</span></h1>
       <p>SymbTr eserlerini 53 komalık perdelerle çalar ve her notanın udda nerede basıldığını gösterir. Aynı eseri Batı (12 ses) ayarıyla çalıp farkı duyabilirsin.</p>
     </div>
+    <button id="akortBtn" style="margin-top:4px" title="Udunu akort et: tellere özel akort aleti (otomatik / elle, referans sesi)">🎻 Akort</button>
     <button id="udBtn" style="margin-top:4px">🪕 3D Ud'u Tanı</button>
   </div>
 </header>
@@ -210,6 +249,26 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     <span id="fsTime" style="font-size:12px;color:var(--muted);min-width:70px;text-align:right">0:00 / 0:00</span>
     <button id="fsExit" title="Tam ekrandan çık (Esc)">×</button>
   </div>
+</div>
+<div id="akortEkran" role="dialog" aria-modal="true" aria-label="Ud akordu">
+  <div class="ust">
+    <div><h3>🎻 Akort</h3><div class="alt">Bolahenk · hedefler udun gerçek sesi (yazılıştan bir oktav pes)</div></div>
+    <div class="seg" id="akMod" title="Otomatik: hangi teli çaldığını kendim bulurum. Elle: teli sen seçersin; akortlanınca sıradakine geçerim."><button data-mod="oto">Otomatik</button><button data-mod="elle">Elle</button></div>
+    <div class="seg" id="akBam"><span class="lbl">Bam teli</span><button data-bam="mi">Mi</button><button data-bam="fa">Fa#</button></div>
+    <button id="akKapat" aria-label="Akorttan çık (Esc)" title="Akorttan çık (Esc)">×</button>
+  </div>
+  <div id="akOrta">
+    <div id="akTel">—</div>
+    <div id="akHedef"></div>
+    <div id="akCent">—</div>
+    <div id="akGosterge" aria-hidden="true"><div id="akYesil"></div><div class="orta"></div><div id="akIbre"></div>
+      <span class="etk" style="left:3%">−50</span><span class="etk" style="left:50%">0</span><span class="etk" style="left:95%">+50 cent</span></div>
+    <div id="akTutma"><i></i></div>
+    <div id="akIpucu"></div>
+    <button id="akRef" type="button" title="Seçili telin doğru sesini ud sesiyle çalar; kulakla akort için">🔊 Referans sesi</button>
+  </div>
+  <div id="akTeller"></div>
+  <div id="akDurum">—</div>
 </div>
 <div id="udModal" role="dialog" aria-modal="true">
   <div class="box">
@@ -272,7 +331,8 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     <p class="muted" style="font-size:12px;margin:2px 0 0">Kolonlar boş telden 4, 9, 13, 18, 22, 26 ve 31 koma (B = bakiye 4 koma, S = küçük mücenneb 5 koma). Teller tizden pese 1–6. Parmaklar: <span class="fg f0">○</span> boş tel, <span class="fg f1">1</span> işaret, <span class="fg f2">2</span> orta, <span class="fg f3">3</span> yüzük, <span class="fg f4">4</span> serçe. Şerit: notalar sola kayar, orta kutu aktif notadır. Kırmızı sol kenar = tel değişimi, turuncu zemin = el pozisyon kayması. Herhangi bir kutuya tıklayarak oradan başlayabilirsin.</p>
     <div id="micPanel">
       <div class="row" style="align-items:center;gap:10px">
-        <button id="micBtn">🎤 Mikrofonla perde (akort)</button>
+        <button id="akortBtn2" title="Kayıttan önce udunu akort et">🎻 Udu akort et</button>
+        <button id="micBtn">🎤 Mikrofonla perde</button>
         <span id="micStatus" class="muted" style="font-size:12px">Çaldığın ya da söylediğin sesin perdesini canlı gösterir.</span>
       </div>
       <div id="micView" hidden>
@@ -1537,7 +1597,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     if (micStream) micStream.getTracks().forEach(t => t.stop());
     if (micSource) try{ micSource.disconnect(); }catch(e){}
     micStream = null;
-    $('micBtn').textContent = '🎤 Mikrofonla perde (akort)';
+    $('micBtn').textContent = '🎤 Mikrofonla perde';
     $('micStatus').textContent = 'Çaldığın ya da söylediğin sesin perdesini canlı gösterir.';
   }
   function micDongu(){
@@ -1564,6 +1624,196 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     $('micNeedle').style.left = pct + '%';
   }
   $('micBtn').onclick = () => micAcik ? micDur() : micBasla();
+
+  // ---------- Akort ekranı (ud tellerine özel akort aleti) ----------
+  // Hesap analiz.js'te (akortTelleri, akortCerceve, AkortIzleyici); burada yalnız ekran ve mikrofon.
+  // Otomatik mod çalınan teli kendisi bulur; elle modda tel seçilir, akortlanınca sıradakine geçilir.
+  // Tel kartına dokunmak teli seçer ve doğru sesini (referans) ud sesiyle çalar.
+  const akort = { acik: false, iz: null, analyser: null, src: null, buf: null, kendiAkisi: null,
+    raf: null, sonKare: 0, refBitis: 0, ilerle: null, yapildi: false, son: null, sonSes: 0 };
+  const akBam = () => $('bamSel').value === '238' ? 'fa' : 'mi';
+  const akHz = v => v.toFixed(1).replace('.', ',');
+  function akTellerCiz(){
+    const iz = akort.iz;
+    $('akTeller').innerHTML = [5, 4, 3, 2, 1, 0].map(i => {
+      const t = iz.teller[i];
+      return `<button class="akTelBtn" data-i="${i}" title="${t.no}. tel: ${t.ad} — dokun: seç ve doğru sesini dinle"><span class="no">${t.no}. tel</span><span class="nt">${t.nota}</span><span class="ad">${t.ad.replace(/^Bam \((.*)\)$/, '$1')}</span><span class="hz">${akHz(t.hz)} Hz</span></button>`;
+    }).join('');
+    akSegler();
+  }
+  function akSegler(aktif){
+    const iz = akort.iz;
+    if (aktif == null) aktif = iz.mod === 'elle' ? iz.secili : (akort.son && akort.son.ses ? akort.son.tel : -1);
+    document.querySelectorAll('.akTelBtn').forEach(b => {
+      const i = +b.dataset.i;
+      b.classList.toggle('tamam', iz.tamam[i]);
+      b.classList.toggle('secili', i === aktif);
+    });
+    document.querySelectorAll('#akMod button').forEach(b => b.classList.toggle('on', b.dataset.mod === iz.mod));
+    document.querySelectorAll('#akBam button').forEach(b => b.classList.toggle('on', b.dataset.bam === akBam()));
+  }
+  function akBekleyen(){
+    const iz = akort.iz, t = iz.teller[iz.secili];
+    $('akTel').textContent = iz.mod === 'elle' ? `${t.no}. tel · ${t.nota}` : '—';
+    $('akHedef').textContent = iz.mod === 'elle' ? `${t.ad} · hedef ${akHz(t.hz)} Hz` : '';
+  }
+  function akGoster(o, mesaj){
+    const iz = akort.iz;
+    akort.son = o;
+    if (!o || !o.ses){
+      $('akIbre').classList.remove('ses');
+      $('akCent').classList.add('eski');
+      const hepsi = iz.tamam.every(Boolean), yeni = performance.now() - akort.sonSes < 2500;
+      // Vuruşlar arasındaki kısa sessizlikte son ipucu yerinde kalır (titremesin)
+      if (!mesaj && yeni && !hepsi && !o?.yeniTamam) { akSegler(); return; }
+      $('akIpucu').textContent = mesaj || (hepsi ? '✓ Bütün teller akortta. Çalışmaya dönebilirsin.'
+        : iz.mod === 'elle' ? `${iz.teller[iz.secili].no}. teli (${iz.teller[iz.secili].nota}) tek başına çal`
+        : 'Bir teli tek başına çal');
+      if (iz.mod === 'elle' && !mesaj) akBekleyen();
+    } else {
+      akort.sonSes = performance.now();
+      const t = iz.teller[o.tel];
+      $('akTel').textContent = `${t.no}. tel · ${t.nota}`;
+      $('akHedef').textContent = `${t.ad} · hedef ${akHz(t.hz)} Hz · duyulan ${akHz(o.freq)} Hz`;
+      const C = $('akCent');
+      C.classList.remove('eski', 'tam', 'yakin', 'uzak');
+      $('akIbre').classList.add('ses');
+      if (o.belirsiz){
+        C.textContent = '?'; C.classList.add('uzak');
+        $('akIbre').style.left = (o.cent < 0 ? 0 : 100) + '%';
+        $('akIpucu').textContent = 'Hangi tel olduğundan emin değilim; tel çok kaymış olabilir. Elle moda geç ya da tele dokun.';
+      } else {
+        const c = Math.round(o.cent);
+        C.textContent = (c > 0 ? '+' : c < 0 ? '−' : '') + Math.abs(c);
+        C.classList.add(o.renk);
+        $('akIbre').style.left = (50 + Math.max(-50, Math.min(50, o.cent))) + '%';
+        const yarim = Math.abs(o.cent) >= 100 ? ` (yaklaşık ${(Math.abs(o.cent) / 100).toFixed(1).replace('.', ',')} yarım ses)` : '';
+        $('akIpucu').textContent = o.renk === 'tam' ? (iz.tamam[o.tel] ? '✓ Akortta' : 'Akortta, biraz daha çal…')
+          : o.cent < 0 ? 'Pes: teli ger (kulağı sık)' + yarim : 'Tiz: teli gevşet' + yarim;
+      }
+      $('akTutma').firstChild.style.width = (o.tutma * 100) + '%';
+      if (o.yeniTamam){
+        akort.yapildi = true;
+        if (iz.mod === 'elle'){
+          clearTimeout(akort.ilerle);
+          akort.ilerle = setTimeout(() => {               // ✓ görünsün, sonra sıradaki tel
+            const s = iz.siradaki();
+            if (s >= 0 && iz.mod === 'elle'){ iz.telSec(s); akYenile(); }
+          }, 900);
+        }
+      }
+    }
+    if (!o || !o.ses) $('akTutma').firstChild.style.width = Math.min(100, (iz.tutma / iz.bekle) * 100) + '%';
+    akSegler();
+    // Ortam gürültüsü (izleyicinin gürültü tabanı): kayıt koşulları hakkında öğrenciye bilgi
+    if (o && o.taban != null){
+      const db = 20 * Math.log10(Math.max(1e-6, o.taban));
+      $('akDurum').textContent = 'Mikrofon açık · ortam gürültüsü ' + (db < -60 ? 'düşük' : db < -45 ? 'orta' : 'yüksek, kayıt değerlendirmesini bozabilir')
+        + ` (${Math.round(db)} dB) · ${iz.tamam.filter(Boolean).length}/6 tel akortta`;
+    }
+  }
+  // Tel/mod değişince ekran hemen yenilensin (sessizlikte ipucunu sabit tutma kuralı devre dışı)
+  function akYenile(){
+    akort.sonSes = 0; akort.son = null;
+    $('akCent').textContent = '—'; $('akCent').className = '';
+    $('akIbre').style.left = '50%'; $('akTutma').firstChild.style.width = '0';
+    akSegler(); akGoster(null);
+  }
+  function akDongu(){
+    if (!akort.acik) return;
+    akort.raf = requestAnimationFrame(akDongu);
+    const simdi = performance.now();
+    if (simdi - akort.sonKare < 30) return;                // ~30 Hz yeterli
+    akort.sonKare = simdi;
+    if (ctx.currentTime < akort.refBitis){ akGoster(null, '🔊 Referans sesi… dinle, sonra teli çal.'); return; }
+    akort.analyser.getFloatTimeDomainData(akort.buf);
+    const [lo, hi] = akort.iz.aralik();
+    const c = Analiz.akortCerceve(akort.buf, ctx.sampleRate, lo, hi);
+    akGoster(akort.iz.olcum(ctx.currentTime, c.rms, c.freq, c.prob));
+  }
+  function akRefCal(i){
+    const t = akort.iz.teller[i];
+    ensureCtx();
+    const t0 = ctx.currentTime + 0.03;
+    pluck(t.hz, t0, 2.0, ctx.destination);
+    akort.refBitis = t0 + 2.2;                             // referans çalarken mikrofonu dinleme
+    akort.iz.sifirla();
+  }
+  async function akortAc(){
+    if (recording) return;
+    ensureCtx();
+    try{
+      if (micAcik && micSource) akort.src = micSource;     // akort ibresi açıksa aynı mikrofon
+      else {
+        akort.kendiAkisi = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+        akort.src = ctx.createMediaStreamSource(akort.kendiAkisi);
+      }
+    }catch(e){
+      alert('Mikrofon açılamadı (' + (e.name || e.message) + '). Akort için tarayıcının mikrofon iznini ver.');
+      return;
+    }
+    akort.analyser = ctx.createAnalyser(); akort.analyser.fftSize = 4096;
+    akort.src.connect(akort.analyser);
+    akort.buf = new Float32Array(akort.analyser.fftSize);
+    akort.iz = new Analiz.AkortIzleyici({ teller: Analiz.akortTelleri(akBam()), mod: 'oto' });
+    akort.son = null; akort.refBitis = 0;
+    akTellerCiz();
+    $('akTel').textContent = '—'; $('akHedef').textContent = ''; $('akCent').textContent = '—';
+    $('akDurum').textContent = 'Mikrofon açık';
+    $('akortEkran').classList.add('on');
+    akort.acik = true;
+    akGoster(null);
+    akDongu();
+  }
+  function akortKapat(){
+    akort.acik = false;
+    clearTimeout(akort.ilerle);
+    if (akort.raf) cancelAnimationFrame(akort.raf);
+    try{ akort.src.disconnect(akort.analyser); }catch(e){}
+    if (akort.kendiAkisi){
+      akort.kendiAkisi.getTracks().forEach(t => t.stop());
+      try{ akort.src.disconnect(); }catch(e){}
+      akort.kendiAkisi = null;
+    }
+    akort.src = null; akort.analyser = null;
+    $('akortEkran').classList.remove('on');
+  }
+  $('akortBtn').onclick = akortAc;
+  $('akortBtn2').onclick = akortAc;
+  $('akKapat').onclick = akortKapat;
+  // Akort açıkken klavye kısayolları (Öğren modu vb.) arkadaki ekrana gitmesin; Esc kapatır.
+  window.addEventListener('keydown', e => {
+    if (!akort.acik) return;
+    e.stopPropagation();
+    if (e.key === 'Escape') akortKapat();
+  }, true);
+  $('akTeller').onclick = e => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    const i = +b.dataset.i;
+    akort.iz.telSec(i); akYenile(); akBekleyen(); akRefCal(i);
+  };
+  $('akRef').onclick = () => {
+    const iz = akort.iz;
+    const i = iz.mod === 'elle' ? iz.secili : (akort.son && akort.son.ses ? akort.son.tel : iz.siradaki());
+    if (i >= 0) akRefCal(i);
+  };
+  $('akMod').onclick = e => {
+    const b = e.target.closest('[data-mod]'); if (!b) return;
+    if (b.dataset.mod === 'oto') akort.iz.modSec('oto');
+    else { const s = akort.iz.siradaki(); akort.iz.telSec(s >= 0 ? s : akort.iz.secili); }
+    akYenile();
+  };
+  $('akBam').onclick = e => {
+    const b = e.target.closest('[data-bam]'); if (!b || b.dataset.bam === akBam()) return;
+    $('bamSel').value = b.dataset.bam === 'fa' ? '238' : '230';   // klavye ve parmak önerisi de güncellensin
+    $('bamSel').dispatchEvent(new Event('input'));
+    const iz = akort.iz, eski = iz.tamam.slice(0, 5), mod = iz.mod, secili = iz.secili;
+    iz.telleriAyarla(Analiz.akortTelleri(akBam()));
+    eski.forEach((v, i) => { iz.tamam[i] = v; });          // yalnız 6. tel değişti
+    iz.mod = mod; iz.secili = secili;
+    akTellerCiz(); akYenile();
+  };
+
 
   // ---------- Metronom + çalışma temposu (kademeli BPM) ----------
   const BPM_LIST = [40, 50, 60, 70, 80, 90, 100];
@@ -1609,6 +1859,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   // segmentlerine bölünüp beklenen ölçü notalarıyla karşılaştırılır (perde + ritim/sayı).
   let recording = false, recData = [], recStart = 0;
   async function recBasla(){
+    if (akort.acik) akortKapat();
     if (!micAcik) await micBasla();
     if (!micAcik) return;                 // mikrofon izni yoksa
     recData = []; recording = true; recStart = ctx.currentTime;
@@ -1658,6 +1909,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     } else {
       html += `<div class="rNear" style="margin-top:8px">Aynı tempoda biraz daha çalış, sonra tekrar dene.</div>`;
     }
+    if (!akort.yapildi) html += `<div class="muted" style="margin-top:6px">İpucu: bu oturumda akort yapılmadı. Ud akortsuzsa doğru bastığın perdeler de kaymış görünür; önce 🎻 Akort.</div>`;
     $('recResult').innerHTML = html; $('recResult').hidden = false;
     $('recStatus').textContent = 'Değerlendirme hazır.';
   }
