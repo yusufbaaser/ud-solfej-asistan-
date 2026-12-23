@@ -2,7 +2,7 @@
 //   1) Piper TTS, Türkçe "fettah" sesi (veri seti CC0; NabuCasa voice-datasets) ile 7 hece:
 //      Do Re Mi Fa Sol La Si — gerçek Türkçe telaffuz (IPA ile verilir, espeak gerekmez).
 //      Model WebAssembly (onnxruntime-web) ile çalışır: yerel derleme/ikili dosya gerekmez.
-//   2) TD-PSOLA (ses/psola.js) ile her hece, kendi doğal perdesinde iki oktavda (14 örnek) sürdürülebilir
+//   2) TD-PSOLA (ses/psola.js) ile her hece, udda duyulduğu perdede iki oktavda (14 örnek) sürdürülebilir
 //      şarkı notasına çevrilir: perde sabit, formantlar korunur, ünlü bölümünde eksiz döngü.
 //   3) 22.05 kHz OGG Vorbis → base64 → index.html'deki "  const SOLFEJ_INSAN = " satırı.
 //
@@ -25,12 +25,18 @@ ort.env.wasm.numThreads = 1;
 const SES = 'fettah';
 const MODEL = `https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/tr/tr_TR/${SES}/medium/tr_TR-${SES}-medium`;
 const HECE = { Do: 'dˈoː', Re: 'ɾˈeː', Mi: 'mˈiː', Fa: 'fˈaː', Sol: 'sˈoːl', La: 'lˈaː', Si: 'sˈiː' };
-// Her hece kendi doğal perdesinde (MIDI): erkek sesi aralığı A2–G4. Uygulama solfeji udun en az bir
-// oktav altında söyletir; bu yüzden örnekler bu aralıkta.
-const PLAN = { Do: [48, 60], Re: [50, 62], Mi: [52, 64], Fa: [53, 65], Sol: [55, 67], La: [45, 57], Si: [47, 59] };
+// Her hece, udda GERÇEKTE duyulduğu perdede (MIDI). Ud Bolahenk'te yazılıştan bir oktav + bir dörtlü pes
+// ses verir; uygulama eserleri udun gerçek perdesinde çalar ve solfeji udla aynı perdede söyletir. Yazılan La
+// Mi perdesinde (165 / 330 Hz), Re La'da, Do Sol'de... duyulur: hece örneği de orada üretilir, böylece çalarken
+// en çok ~1 yarım ses kaydırılır (fazlası, playbackRate formantları da kaydırdığından sesi bozar).
+// Aralık ~110–370 Hz (erkek sesi); eserlerdeki ud notaları ~130–440 Hz. Anahtarlar MIDI, çakışmamalı.
+// (2026-12-24 öncesi örnekler yazılış perdesindeydi: Do [48,60] Re [50,62] Mi [52,64] Fa [53,65] Sol [55,67]
+// La [45,57] Si [47,59].)
+const PLAN = { Do: [55, 67], Re: [45, 57], Mi: [47, 59], Fa: [48, 60], Sol: [50, 62], La: [52, 64], Si: [54, 66] };
+{ const t = Object.values(PLAN).flat(); if (new Set(t).size !== t.length) throw new Error('PLAN anahtarları çakışıyor'); }
 // Döngü penceresi adayları (işaret dizisinde konum). Her örnek için hepsi denenir, kalite puanı en iyi
 // olan seçilir. "Sol"da pencere sondaki L'ye kaymasın diye adaylar daha erkende.
-const MERKEZ_ADAY = { Sol: [0.3, 0.35, 0.4, 0.45] };
+const MERKEZ_ADAY = { Sol: [0.3, 0.35, 0.4, 0.45], Do: [0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75] };   // Do 392 Hz: tizde temiz pencere için daha çok aday
 const MERKEZ_VARSAYILAN = [0.45, 0.5, 0.55, 0.6, 0.65, 0.7];
 const HEDEF_RMS = 0.15, TEPE_SINIR = 0.6;
 
