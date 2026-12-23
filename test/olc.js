@@ -90,7 +90,7 @@ for (const kosul of Object.keys(KOSULLAR)) {
       const sen = senaryoUret(r, eserler, kosul, tip);
       const x = icraSentezle(sen.olaylar, sen.toplamSure, SR, KOSULLAR[kosul], sen.bpm, r);
       const { recData, kareler, gecikme } = mevcutYakalama(x, SR, r);
-      const sonuc = Analiz.degerlendir(recData, sen.dogru.notalar.map(g => g.hedefKoma));
+      const sonuc = Analiz.degerlendir(recData, sen.dogru.notalar.map(g => g.hedefKoma + Analiz.BOLAHENK));   // index.html analizEt ile aynı
       const p = puanla(sen, sonuc);
       const kt = kareTanisi(sen, kareler, gecikme);
       kayitlar.push({ sen, p, kt });

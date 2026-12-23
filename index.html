@@ -252,8 +252,9 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
 </div>
 <div id="akortEkran" role="dialog" aria-modal="true" aria-label="Ud akordu">
   <div class="ust">
-    <div><h3>🎻 Akort</h3><div class="alt">Bolahenk · hedefler udun gerçek sesi (yazılıştan bir oktav pes)</div></div>
+    <div><h3>🎻 Akort</h3><div class="alt">Bolahenk · udun gerçek sesi (yazılıştan bir oktav + bir dörtlü pes)</div></div>
     <div class="seg" id="akMod" title="Otomatik: hangi teli çaldığını kendim bulurum. Elle: teli sen seçersin; akortlanınca sıradakine geçerim."><button data-mod="oto">Otomatik</button><button data-mod="elle">Elle</button></div>
+    <div class="seg" id="akSistem" title="Makam: 53 koma, teller arası saf dörtlü (kulakla akort gibi). Eşit: 12 eşit ses (Batı akort aletleri; Ud Tuner gibi). Fark alt tellerde birkaç cent."><span class="lbl">Ayar</span><button data-sis="makam">Makam</button><button data-sis="esit">Eşit</button></div>
     <div class="seg" id="akBam"><span class="lbl">Bam teli</span><button data-bam="mi">Mi</button><button data-bam="fa">Fa#</button></div>
     <button id="akKapat" aria-label="Akorttan çık (Esc)" title="Akorttan çık (Esc)">×</button>
   </div>
@@ -1611,7 +1612,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     micRAF = requestAnimationFrame(micDongu);
   }
   function micGoster(f){
-    const k = 305 + 53 * Math.log2(f / 440);        // mutlak koma
+    const k = 305 + 53 * Math.log2(f / 440) - Analiz.BOLAHENK;   // yazılış perdesi (udun sesi + 75 koma)
     let kk = k; while (kk < 296) kk += 53; while (kk >= 349) kk -= 53;  // [296,349) tek oktav penceresi
     let perde = '', pk = 0, bd = 1e9;
     for (const [kc, ad] of MIC_PERDELER){ const dd = Math.abs(kk - kc); if (dd < bd){ bd = dd; perde = ad; pk = kc; } }
@@ -1630,14 +1631,16 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   // Otomatik mod çalınan teli kendisi bulur; elle modda tel seçilir, akortlanınca sıradakine geçilir.
   // Tel kartına dokunmak teli seçer ve doğru sesini (referans) ud sesiyle çalar.
   const akort = { acik: false, iz: null, analyser: null, src: null, buf: null, kendiAkisi: null,
-    raf: null, sonKare: 0, refBitis: 0, ilerle: null, yapildi: false, son: null, sonSes: 0 };
+    raf: null, sonKare: 0, refBitis: 0, ilerle: null, yapildi: false, son: null, sonSes: 0,
+    sistem: (() => { try { return localStorage.getItem('akortSistem') || 'makam'; } catch (e) { return 'makam'; } })() };
+  const akTeller = () => Analiz.akortTelleri(akBam(), Analiz.BOLAHENK, akort.sistem);
   const akBam = () => $('bamSel').value === '238' ? 'fa' : 'mi';
   const akHz = v => v.toFixed(1).replace('.', ',');
   function akTellerCiz(){
     const iz = akort.iz;
     $('akTeller').innerHTML = [5, 4, 3, 2, 1, 0].map(i => {
       const t = iz.teller[i];
-      return `<button class="akTelBtn" data-i="${i}" title="${t.no}. tel: ${t.ad} — dokun: seç ve doğru sesini dinle"><span class="no">${t.no}. tel</span><span class="nt">${t.nota}</span><span class="ad">${t.ad.replace(/^Bam \((.*)\)$/, '$1')}</span><span class="hz">${akHz(t.hz)} Hz</span></button>`;
+      return `<button class="akTelBtn" data-i="${i}" title="${t.no}. tel: ${t.ad} — dokun: seç ve doğru sesini dinle"><span class="no">${t.no}. tel</span><span class="nt">${t.nota}</span><span class="ad">${t.ad.replace(/^Bam \((.*)\)$/, '$1')} (${t.yazilis})</span><span class="hz">${akHz(t.hz)} Hz</span></button>`;
     }).join('');
     akSegler();
   }
@@ -1651,11 +1654,12 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     });
     document.querySelectorAll('#akMod button').forEach(b => b.classList.toggle('on', b.dataset.mod === iz.mod));
     document.querySelectorAll('#akBam button').forEach(b => b.classList.toggle('on', b.dataset.bam === akBam()));
+    document.querySelectorAll('#akSistem button').forEach(b => b.classList.toggle('on', b.dataset.sis === akort.sistem));
   }
   function akBekleyen(){
     const iz = akort.iz, t = iz.teller[iz.secili];
     $('akTel').textContent = iz.mod === 'elle' ? `${t.no}. tel · ${t.nota}` : '—';
-    $('akHedef').textContent = iz.mod === 'elle' ? `${t.ad} · hedef ${akHz(t.hz)} Hz` : '';
+    $('akHedef').textContent = iz.mod === 'elle' ? `${t.ad} (${t.yazilis} yazılır) · hedef ${akHz(t.hz)} Hz` : '';
   }
   function akGoster(o, mesaj){
     const iz = akort.iz;
@@ -1674,7 +1678,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
       akort.sonSes = performance.now();
       const t = iz.teller[o.tel];
       $('akTel').textContent = `${t.no}. tel · ${t.nota}`;
-      $('akHedef').textContent = `${t.ad} · hedef ${akHz(t.hz)} Hz · duyulan ${akHz(o.freq)} Hz`;
+      $('akHedef').textContent = `${t.ad} (${t.yazilis} yazılır) · hedef ${akHz(t.hz)} Hz · duyulan ${akHz(o.freq)} Hz`;
       const C = $('akCent');
       C.classList.remove('eski', 'tam', 'yakin', 'uzak');
       $('akIbre').classList.add('ses');
@@ -1755,7 +1759,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     akort.analyser = ctx.createAnalyser(); akort.analyser.fftSize = 4096;
     akort.src.connect(akort.analyser);
     akort.buf = new Float32Array(akort.analyser.fftSize);
-    akort.iz = new Analiz.AkortIzleyici({ teller: Analiz.akortTelleri(akBam()), mod: 'oto' });
+    akort.iz = new Analiz.AkortIzleyici({ teller: akTeller(), mod: 'oto' });
     akort.son = null; akort.refBitis = 0;
     akTellerCiz();
     $('akTel').textContent = '—'; $('akHedef').textContent = ''; $('akCent').textContent = '—';
@@ -1803,12 +1807,21 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     else { const s = akort.iz.siradaki(); akort.iz.telSec(s >= 0 ? s : akort.iz.secili); }
     akYenile();
   };
+  $('akSistem').onclick = e => {
+    const b = e.target.closest('[data-sis]'); if (!b || b.dataset.sis === akort.sistem) return;
+    akort.sistem = b.dataset.sis;
+    try { localStorage.setItem('akortSistem', akort.sistem); } catch (er) {}
+    const iz = akort.iz, mod = iz.mod, secili = iz.secili;
+    iz.telleriAyarla(akTeller());                         // hedefler değişti: ✓'ler yeniden alınır
+    iz.mod = mod; iz.secili = secili;
+    akTellerCiz(); akYenile();
+  };
   $('akBam').onclick = e => {
     const b = e.target.closest('[data-bam]'); if (!b || b.dataset.bam === akBam()) return;
     $('bamSel').value = b.dataset.bam === 'fa' ? '238' : '230';   // klavye ve parmak önerisi de güncellensin
     $('bamSel').dispatchEvent(new Event('input'));
     const iz = akort.iz, eski = iz.tamam.slice(0, 5), mod = iz.mod, secili = iz.secili;
-    iz.telleriAyarla(Analiz.akortTelleri(akBam()));
+    iz.telleriAyarla(akTeller());
     eski.forEach((v, i) => { iz.tamam[i] = v; });          // yalnız 6. tel değişti
     iz.mod = mod; iz.secili = secili;
     akTellerCiz(); akYenile();
@@ -1885,11 +1898,12 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
       // Eser/ölçü yoksa: yalnızca çalınan perdeleri listele
       const segs = Analiz.segmentle(recData);
       if (!segs.length){ $('recResult').innerHTML = '<div class="muted">Ses algılanamadı. Mikrofona daha yakın, net çal.</div>'; $('recResult').hidden = false; $('recStatus').textContent = ''; return; }
-      let rows = segs.map(s => { const kk = ((Math.round(s.ort) - 296) % 53 + 53) % 53 + 296; let p = '', bd = 1e9; for (const [kc, ad] of MIC_PERDELER){ const dd = Math.abs(kk - kc); if (dd < bd){ bd = dd; p = ad; } } return `<tr><td>${p}</td><td>${(s.t1 - s.t0).toFixed(2)} sn</td></tr>`; }).join('');
+      let rows = segs.map(s => { const kk = ((Math.round(s.ort - Analiz.BOLAHENK) - 296) % 53 + 53) % 53 + 296; let p = '', bd = 1e9; for (const [kc, ad] of MIC_PERDELER){ const dd = Math.abs(kk - kc); if (dd < bd){ bd = dd; p = ad; } } return `<tr><td>${p}</td><td>${(s.t1 - s.t0).toFixed(2)} sn</td></tr>`; }).join('');
       $('recResult').innerHTML = `<div style="font-weight:700;margin-bottom:4px">Çaldığın perdeler:</div><table>${rows}</table><div class="muted" style="margin-top:6px">Perde doğruluğu için soldan bir eser seçip Öğren moduyla bir ölçü seç.</div>`;
       $('recResult').hidden = false; $('recStatus').textContent = 'Hazır.'; return;
     }
-    const sonuc = Analiz.degerlendir(recData, hedef.map(komaOf));
+    // Kayıt udun gerçek sesini içerir; hedefler de ona çevrilir (Bolahenk: yazılış − 75 koma)
+    const sonuc = Analiz.degerlendir(recData, hedef.map(n => komaOf(n) + Analiz.BOLAHENK));
     const segs = sonuc.segs, ok = sonuc.yeterli, oran = sonuc.oran;
     const SINIF = { tam: 'rOk', yakin: 'rNear', kotu: 'rBad', yok: 'rBad' };
     let rows = '';

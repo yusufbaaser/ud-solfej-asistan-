@@ -177,25 +177,39 @@
   // =====================================================================================
   // ---------- Akort: ud tellerine özel akort aleti ----------
   // =====================================================================================
+  // AHENK. Türk müziği notası Bolahenk'te bir dörtlü tiz yazılır (Rast "Sol" yazılır, "Re" duyulur);
+  // ud ayrıca bir oktav pes sesler. Udun gerçek sesi = yazılış − 1 oktav − 1 dörtlü = −53 − 22 = −75 koma.
+  // Örnek: Gerdâniye (Sol5 yazılır) 293,3 Hz = Re4; Nevâ (Re5) 220 Hz = La3; Dügâh (La4) 165 Hz = Mi3.
+  // Doğrulama (2026-12-24): Ud Tuner "Türk Klasik" C#-F#-B-E-A-D ve kullanıcının ölçümü (1. tel ~294 Hz,
+  // 2. tel 220 Hz). Akort hedefleri, mikrofon perde adı ve kayıt değerlendirmesi bu sabiti kullanır.
+  const BOLAHENK = -75;
   // Açık teller, yazılış perdeleri (53 koma; La4 = 305). Numaralar udçuların saydığı gibi:
-  // 1 = en ince (Gerdâniye), 6 = bam. Ud Bolahenk'te yazıldığından bir oktav pes sesler:
-  // Dügâh (La4 yazılır) 220 Hz çalar. Hedefler 53 koma sisteminde (dörtlüler 22 koma ≈ 498 cent,
-  // saf dörtlüye 0,1 cent yakın); uygulamanın çaldığı perdelerle birebir aynıdır.
-  const BOLAHENK = -53;                       // ahenk: yazılıştan koma farkı
+  // 1 = en ince (Gerdâniye), 6 = bam. Teller art arda saf dörtlü (22 koma ≈ 498,1 cent; saf dörtlü
+  // 498,04): Fa#-Si-Mi-La-Re-Sol yazılır. Bam Fa# bu yüzden Kaba Bûselik'in bir dörtlü altı (239);
+  // bam Mi ise bir beşli altı (230).
   const BAM_SECENEK = {
-    mi: { nota: 'Mi', ad: 'Bam (Kaba Hüseynîaşîrân)', k: 230 },
-    fa: { nota: 'Fa#', ad: 'Bam (Kaba Irak)', k: 238 },
+    mi: { yazilis: 'Mi', ad: 'Bam (Kaba Hüseynîaşîrân)', k: 230 },
+    fa: { yazilis: 'Fa#', ad: 'Bam (Kaba Irak)', k: 239 },
   };
-  function akortTelleri(bam = 'mi', ahenk = BOLAHENK) {
+  const SES_ADI = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
+  // sistem: 'makam' = 53 koma (saf dörtlüler, kulakla akort gibi); 'esit' = 12 eşit ses (Batı akort aletleri).
+  // İkisi arasındaki fark alt tellerde birkaç centtir (bkz. akortTelleri dönüşündeki hz).
+  function akortTelleri(bam = 'mi', ahenk = BOLAHENK, sistem = 'makam') {
     const b = BAM_SECENEK[bam] || BAM_SECENEK.mi;
     return [
-      { no: 1, ad: 'Gerdâniye', nota: 'Sol', k: 349 },
-      { no: 2, ad: 'Nevâ', nota: 'Re', k: 327 },
-      { no: 3, ad: 'Dügâh', nota: 'La', k: 305 },
-      { no: 4, ad: 'Hüseynîaşîrân', nota: 'Mi', k: 283 },
-      { no: 5, ad: 'Kaba Bûselik', nota: 'Si', k: 261 },
-      { no: 6, ad: b.ad, nota: b.nota, k: b.k },
-    ].map(t => ({ ...t, hz: 440 * Math.pow(2, (t.k + ahenk - 305) / 53) }));
+      { no: 1, ad: 'Gerdâniye', yazilis: 'Sol', k: 349 },
+      { no: 2, ad: 'Nevâ', yazilis: 'Re', k: 327 },
+      { no: 3, ad: 'Dügâh', yazilis: 'La', k: 305 },
+      { no: 4, ad: 'Hüseynîaşîrân', yazilis: 'Mi', k: 283 },
+      { no: 5, ad: 'Kaba Bûselik', yazilis: 'Si', k: 261 },
+      { no: 6, ad: b.ad, yazilis: b.yazilis, k: b.k },
+    ].map(t => {
+      let hz = 440 * Math.pow(2, (t.k + ahenk - 305) / 53);
+      const midi = Math.round(69 + 12 * Math.log2(hz / 440));
+      if (sistem === 'esit') hz = 440 * Math.pow(2, (midi - 69) / 12);
+      // nota: udun gerçek sesinin adı (Ud Tuner'daki gibi); yazilis: notada yazılan ad
+      return { ...t, nota: SES_ADI[midi % 12], oktav: Math.floor(midi / 12) - 1, hz };
+    });
   }
   const centFark = (f, hedef) => 1200 * Math.log2(f / hedef);
 

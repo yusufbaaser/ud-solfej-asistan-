@@ -64,7 +64,7 @@ function senaryoUret(r, eserler, kosulAdi, tip) {
     const sapma = r.normal(0, 0.25);
     olaylar.push({
       hedefIdx: hi, tBeklenen: baslangic + (n.t - s.t0), t: baslangic + (n.t - s.t0) + r.normal(0, 0.012),
-      sure: n.dur, sapma, oktav: 0, koma: n.kAE - 53 + sapma,   // ud yazılandan bir oktav pes ses verir
+      sure: n.dur, sapma, oktav: 0, koma: n.kAE + Analiz.BOLAHENK + sapma,   // udun gerçek sesi: yazılıştan bir oktav + bir dörtlü pes
       legato: false, sustur: false, fazla: false,
     });
   });

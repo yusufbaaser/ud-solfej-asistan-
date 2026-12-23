@@ -35,16 +35,19 @@ Her senaryoda bir ud teli bilinen bir sapmayla (−250…+120 cent) akordu kaym�
 
 | Ölçüt (2026-12-24) | ideal | gerçekçi | zor |
 |---|---|---|---|
-| Okuma hatası %95 (cent) | 0,05 | 1,2 | 1,7 |
+| Okuma hatası %95 (cent) | 0,04 | 1,2 | 1,8 |
 | Otomatik modda doğru tel / oktav hatası | %100 / %0 | %100 / %0 | %100 / %0 |
 | Yanlış ✓ (sapma ≥ 8 cent) | %0 | %0 | %0 |
-| Kaçan ✓ (sapma ≤ 2 cent, iki vuruşta) | %0 | %0 | %29 |
-| Okunabilir süre, tek vuruş (medyan) | 1,3 sn | 0,9 sn | 0,5 sn |
+| Kaçan ✓ (sapma ≤ 2 cent, iki vuruşta) | %0 | %0 | %19 |
+| Okunabilir süre, tek vuruş (medyan) | 1,5 sn | 1,0 sn | 0,6 sn |
 
 Geliştirme sırasında bu ölçüm iki hatayı yakaladı: ince ayardaki parabolik ara değerin işareti ters
 olduğu için ara değer hiç uygulanmıyordu (tiz tellerde 4 cent sistematik hata), ve tel tek vuruşta
 sönümlendiği için 0,8 sn kesintisiz akort şartı neredeyse hiç sağlanamıyordu (✓ artık vuruşlar arasında
 birikir, akort dışı kararlı bir okuma sayacı sıfırlar). Zor koşuldaki kaçan ✓'ler üçüncü vuruşta gelir.
+Hedefler udun gerçek sesidir (Bolahenk: yazılış − 1 oktav − 1 dörtlü = −75 koma; 1. tel Re 293,3 Hz,
+2. tel La 220 Hz). İlk sürümde dörtlü unutulmuştu (yalnız −53); kullanıcı gerçek udla ve Ud Tuner ile
+denerken yakaladı (2026-12-24). Aynı hata kayıt değerlendirmesinde de vardı ve düzeltildi.
 Sınır: sentetik tellerin sönümü (t60 ≈ 1,3–2 sn) gerçek udunkinden kısa olabilir; gerçek kayıtla doğrulanacak.
 
 ## Neyi ölçer, neyi ölçmez
@@ -58,27 +61,30 @@ bu yüzden oktav hatası üretmez; gerçek udda bu farklı olabilir.
 Koşul parametreleri (`KOSULLAR`) bir tahmindir: `ideal` zorluksuz, `gercekci` sessiz bir oda ve iyi bir
 mikrofon, `zor` dizüstü mikrofonu, yankılı oda, gürültü ve belirgin metronom sızıntısıdır.
 
-## Baseline bulguları (2026-12-23, `sonuclar/baseline.md`)
+## Baseline bulguları (`sonuclar/baseline.md`)
 
-Ölçülen sistem: sıralı eşleştirmeli ilk sürüm.
+Ölçülen sistem: sıralı eşleştirmeli ilk sürüm. İlk ölçüm 2026-12-23; 2026-12-24'te yeniden ölçüldü, çünkü
+sentetik öğrenci udu yanlış perdede çalıyordu (yazılıştan yalnız bir oktav pes; doğrusu bir oktav + bir
+dörtlü, −75 koma). Sentez rastgele sayıları frekansa bağlı tükettiği için senaryo kümesi de biraz değişti;
+iki ölçüm birebir karşılaştırılamaz ama bulgular aynı. Aşağıdaki sayılar yeni ölçümdendir.
 
-1. **Doğru çalan öğrenci haksız yere uyarılıyor.** Kusursuz çalınmış ölçülerin %57'sinde (ideal koşul)
+1. **Doğru çalan öğrenci haksız yere uyarılıyor.** Kusursuz çalınmış ölçülerin %37'sinde (ideal koşul; gerçekçi %53, zor %83)
    en az bir notaya kırmızı uyarı veriliyor. Sistemin kırmızı uyarılarının yalnızca %11–17'si gerçekten
    hatalı bir notaya düşüyor.
 2. **Ana neden tekrarlanan notalar.** Art arda aynı perde, sessizlikle ayrılmadığı için tek segment
-   sayılıyor; sıralı eşleştirme o noktadan sonra kayıyor. Tekrarsız ölçülerde notaların %89'u doğru
-   raporlanırken, tekrarlı ölçülerde bu oran %50'ye düşüyor (ideal koşul). Ölçülerin yarısından fazlasında
+   sayılıyor; sıralı eşleştirme o noktadan sonra kayıyor. Tekrarsız ölçülerde notaların %95'i doğru
+   raporlanırken, tekrarlı ölçülerde bu oran %56'ya düşüyor (ideal koşul). Ölçülerin yaklaşık yarısında
    tekrarlı nota var.
 3. **Atlanan ya da fazla nota bütün raporu bozuyor.** Böyle bir hatadan sonra gelen doğru notaların
-   %78–84'üne kırmızı uyarı veriliyor. Atlanan notanın kendisi ancak %17–21 oranında (ideal ve
+   %82–86'sına kırmızı uyarı veriliyor. Atlanan notanın kendisi ancak %17–31 oranında (ideal ve
    gerçekçi koşul) doğru yerde "çalınmadı" olarak gösteriliyor.
 4. **Perde tespiti sağlam, ölçümleri kaybettiren ses eşiği.** YIN, notanın içindeki karelerde ya doğru
    perdeyi (±0,5 koma) buluyor ya da ölçüm üretmiyor; yanlış perde ya da oktav hatası görülmedi. Ölçüm
    kaybının kaynağı sabit RMS eşiği (0,008): ud notası sönümlenirken yaklaşık 0,5 saniyede bu eşiğin altına
-   iniyor. Kareler ideal koşulda %44, zor koşulda %86 oranında boş. Eşik mutlak olduğu için sonuç mikrofon
+   iniyor. Kareler ideal koşulda %41, zor koşulda %84 oranında boş. Eşik mutlak olduğu için sonuç mikrofon
    kazancına bağlı. Zor koşulda kısa segmentler atıldığı için notalar tamamen kayboluyor.
 5. **Eşleşen notalarda koma ölçümü çok doğru.** Hizalama doğru olduğunda bildirilen sapmanın hatası
-   medyan 0,00–0,04 komadır (zor koşulda 0,31). Sorun ölçümde değil, hangi ölçümün hangi notaya ait
+   medyan 0,00–0,03 komadır (zor koşulda 0,19). Sorun ölçümde değil, hangi ölçümün hangi notaya ait
    olduğunun belirlenmesinde.
 6. **Ritim ölçülmüyor.** Zamanlama hataları raporlanamıyor; ayrıca kaydın bir zaman referansı yok.
    Öğrencinin ölçüye ne zaman girdiği tanımsız.
