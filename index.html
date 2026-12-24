@@ -1746,7 +1746,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     const t = akort.iz.teller[i];
     ensureCtx();
     const t0 = ctx.currentTime + 0.03;
-    pluck(t.hz, t0, 2.0, ctx.destination);
+    pluck(t.hz, t0, 2.0, ctx.destination, false);         // tek tel: vurusuz, temiz hedef sesi
     akort.refBitis = t0 + 2.2;                             // referans çalarken mikrofonu dinleme
     akort.iz.sifirla();
   }
@@ -1936,38 +1936,56 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   }
   $('recBtn').onclick = () => recording ? recBitir() : recBasla();
 
-  // Telli saz sesi: toplamalı (additive) tel modeli. Harmonikler doğrudan freq'in katlarıdır (perde tam);
-  // genlikleri mızrabın tele vurduğu noktaya göre sin(nπp)/n^1,3, ~2,5 kHz üstü yumuşakça kısılır; her
-  // harmonik kendi hızıyla söner (tizler daha çabuk, gerçek telde olduğu gibi). Rastgelelik yok: aynı perde
-  // her zaman aynı tınlar. Önceki Karplus-Strong sürümü rastgele gürültüyle uyarıldığından her açılışta
-  // farklı ve alt tellerde vızıltılı (temel ses zayıf, harmonikler sönmeyen) bir ses veriyordu.
+  // Telli saz sesi: toplamalı (additive) tel modeli, gerçek ud kayıtlarından ölçülerek ayarlandı (2026-12-24;
+  // açık lisanslı kayıtlar: Wikimedia Commons "Oud open Strings" ve "OUD", Freesound CC0 "Oud Motif"; 114 nota).
+  // Ölçülenler: (1) gövde tepkisi: ~140 Hz altı ~−20 dB (gövde pes sesi zayıf yayar; pes notalarda temel ses
+  // zayıf, 2.–3. harmonik baskın), en güçlü 175–350 Hz, üstünde oktavda ~−6 dB, 2,5 kHz üstü hızla düşer;
+  // (2) mızrap spektrumu parlak (harmonik numarasıyla neredeyse düz) ve 7.–8. harmonikte çukur (mızrap noktası
+  //     p = 0,13; tarak sığ: 0,3 + 0,7·|sin(nπp)|);
+  // (3) ilk 0,3 sn'de toplam seviye −30…−50 dB/sn düşer (bizde ~−32); (4) çift tel: temel ses zarfı ±2–5 dB
+  //     dalgalanır (vuru; bizde ±2 cent, tel payları 0,7/0,3 → ±2,3–2,6 dB). Ölçüm betikleri test/README.md'de.
+  // Eski sürüm (temel en güçlü, düzgün azalan spektrum, tek tel) piyanoya benziyordu.
+  // Harmonikler freq'in tam katları (ortalama perde tam); rastgelelik yok: aynı perde her zaman aynı tınlar.
+  const UD_GOVDE = [[50, -20], [110, -19], [140, -14], [175, -3], [220, -2], [280, 0], [350, -4], [440, -8], [555, -12],
+    [700, -15], [880, -14], [1110, -18], [1400, -20], [1760, -17], [2220, -20], [2800, -25], [3500, -31], [4400, -37], [6000, -50]];
+  function udGovde(F){                                             // dB, log-frekansta doğrusal ara değer
+    const T = UD_GOVDE; if (F <= T[0][0]) return T[0][1]; if (F >= T.at(-1)[0]) return T.at(-1)[1];
+    let i = 1; while (T[i][0] < F) i++;
+    const r = Math.log(F / T[i - 1][0]) / Math.log(T[i][0] / T[i - 1][0]);
+    return T[i - 1][1] + r * (T[i][1] - T[i - 1][1]);
+  }
   const udCache = new Map();
-  function udBuffer(freq){
-    const key = Math.round(freq * 100);
+  // cift: çift tel (iki tel ±UD_CIFT cent; vuru). Akort referansı tek tel çalar (temiz hedef sesi).
+  const UD_CIFT = 2;
+  function udBuffer(freq, cift = true){
+    const key = Math.round(freq * 100) * 2 + (cift ? 1 : 0);
     if (udCache.has(key)) return udCache.get(key);
     const sr = ctx.sampleRate;
-    const t60 = Math.max(1.5, Math.min(4.5, 2.8 * Math.pow(220 / freq, 0.35)));   // pes teller daha uzun tınlar
-    const len = Math.floor(sr * Math.min(4.5, t60 * 0.8 + 0.4));
+    const t60 = Math.max(1.2, Math.min(4, 2.3 * Math.pow(220 / freq, 0.35)));   // temel sesin sönümü; pes teller uzun
+    const len = Math.floor(sr * Math.min(4, t60 * 0.8 + 0.4));
     const buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
-    const p = 0.13, fUst = Math.min(5000, sr * 0.45);
+    const p = 0.13, fUst = Math.min(6000, sr * 0.45);
+    const teller = (cift && freq > 80) ? [[-UD_CIFT, 0.7], [UD_CIFT, 0.3]] : [[0, 1]];   // bam tek tel
     for (let n = 1; n * freq < fUst; n++){
       const F = n * freq;
-      const a = Math.abs(Math.sin(n * Math.PI * p)) / Math.pow(n, 1.3) / Math.sqrt(1 + Math.pow(F / 2500, 2));
+      const a = (0.3 + 0.7 * Math.abs(Math.sin(n * Math.PI * p))) / Math.pow(n, 0.15) * Math.pow(10, udGovde(F) / 20);
       if (a < 1e-4) continue;
-      const tn = t60 / (1 + (F - freq) / 900);                    // temel t60 kadar, üst harmonikler daha kısa
-      const k = Math.exp(-6.91 / (tn * sr));                      // örnek başına sönüm (tn'de −60 dB)
-      const w = 2 * Math.PI * F / sr, kc = k * Math.cos(w), ks = k * Math.sin(w);
-      let x = a, y = 0;                                          // dönen fazör: y = a·kⁱ·sin(wi)
-      for (let i = 0; i < len; i++){ d[i] += y; const nx = x * kc - y * ks; y = x * ks + y * kc; x = nx; }
+      const tn = t60 / (1 + (F - freq) / 900);                     // üst harmonikler daha çabuk söner
+      const k = Math.exp(-6.91 / (tn * sr));
+      for (const [c, ag] of (F < 2000 ? teller : [[0, 1]])){       // vuru tizde duyulmaz: orada tek fazör (hız)
+        const w = 2 * Math.PI * F * Math.pow(2, c / 1200) / sr, kc = k * Math.cos(w), ks = k * Math.sin(w);
+        let x = a * ag, y = 0;                                    // dönen fazör: y = a·kⁱ·sin(wi)
+        for (let i = 0; i < len; i++){ d[i] += y; const nx = x * kc - y * ks; y = x * ks + y * kc; x = nx; }
+      }
     }
-    // Mızrap darbesi: 6 ms, yumuşatılmış gürültü (sabit tohumlu; her seferinde aynı)
+    // Mızrap darbesi: 5 ms, parlak gürültü (sabit tohumlu; her seferinde aynı)
     let tohum = 12345, lp = 0, tepe0 = 0;
     for (let i = 0; i < len; i++) tepe0 = Math.max(tepe0, Math.abs(d[i]));
-    const m = Math.round(0.006 * sr);
+    const m = Math.round(0.005 * sr);
     for (let i = 0; i < m; i++){
       tohum = (tohum * 1103515245 + 12345) & 0x7fffffff;
-      lp += 0.35 * ((tohum / 0x40000000 - 1) - lp);
-      d[i] += lp * 0.12 * tepe0 * (1 - i / m);
+      lp += 0.6 * ((tohum / 0x40000000 - 1) - lp);
+      d[i] += lp * 0.2 * tepe0 * (1 - i / m);
     }
     // Seviye: ilk 0,3 sn'nin RMS'i sabit (perdeler arası eşit ses), tepe en çok 0,9
     let s = 0; const r = Math.min(len, Math.round(0.3 * sr));
@@ -1983,10 +2001,10 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   // (pes bir perde ilk seferde ~45 ms sürer; zamanlamanın ortasında hesaplanırsa ilk notalar kayar).
   function udHazirla(liste){
     if (!ctx || $('sndSel').value !== 'ud') return;
-    for (const n of liste) if (n && !n.rest) udBuffer(freqOf(n));
+    for (const n of liste) if (n && !n.rest) udBuffer(freqOf(n), true);
   }
-  function pluck(freq, t0, dur, dest){
-    const {buf, rate} = udBuffer(freq);
+  function pluck(freq, t0, dur, dest, cift = true){
+    const {buf, rate} = udBuffer(freq, cift);
     const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     src.buffer = buf; src.playbackRate.value = rate;
     f.type = 'lowpass'; f.frequency.value = 3200;

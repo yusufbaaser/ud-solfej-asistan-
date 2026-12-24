@@ -50,6 +50,49 @@ Hedefler udun gerçek sesidir (Bolahenk: yazılış − 1 oktav − 1 dörtlü =
 denerken yakaladı (2026-12-24). Aynı hata kayıt değerlendirmesinde de vardı ve düzeltildi.
 Sınır: sentetik tellerin sönümü (t60 ≈ 1,3–2 sn) gerçek udunkinden kısa olabilir; gerçek kayıtla doğrulanacak.
 
+## Ud sesi tını ölçümü (`test/ud_tini/`)
+
+Uygulamanın ud sesi (`udBuffer`, index.html) gerçek ud kayıtlarıyla karşılaştırılarak ayarlandı (2026-12-24).
+Referans kayıtlar açık lisanslı, yalnız ölçüm için indirilir, repoya girmez:
+
+- Freesound "Oud Motif" 1–10 (tarane468, CC0)
+- Wikimedia Commons "OUD" (Houssem bettaibi, CC BY-SA)
+- Wikimedia Commons "Oud open Strings" (CC BY-SA)
+
+İndirme betiği `indir.sh`, kayıtlar `cikti/ud_ref/` klasörüne iner. `npm i @wasm-audio-decoders/ogg-vorbis mpg123-decoder` kurulduktan sonra çevirme ve ölçüm:
+
+```
+node test/ud_tini/mp32wav.js test/cikti/ud_ref/fs_*.mp3
+node test/ud_tini/ogg2wav.js test/cikti/ud_ref/commons_OUD.ogg test/cikti/ud_ref/commons_OUD.wav
+node test/ud_tini/ud_sentez.js index.html sentez.wav 74 93 112 152 189 222 377 456   # sentezden notalar
+node test/ud_tini/tini_ozet.js gercek=test/cikti/ud_ref/commons_OUD.wav sentez=sentez.wav
+node test/ud_tini/govde.js test/cikti/ud_ref/*.wav                                   # gövde tepkisi
+node test/ud_tini/melodi.js index.html ornekler/<eser>.txt cikti.wav 14              # dinleme için eser başı
+```
+
+Ortalama harmonik seviyeleri (en güçlü harmoniğe göre dB) ve spektral merkez (harmonik no, nota başı → 0,3 sn).
+Gerçek değerler 3 kaynaktan, 114 nota üzerinden:
+
+| | h1 | h2 | h3 | h4 | h5 | h6 | merkez | ilk sönüm |
+|---|---|---|---|---|---|---|---|---|
+| Gerçek ud | −9,7 | −5,7 | −9,5 | −15,0 | −16,6 | −17,6 | 3,3 → 2,7 | −31…−48 dB/sn |
+| Eski sentez | 0 | −2,9 | −5,6 | −8,8 | −12,8 | −18,3 | 1,9 → 1,6 | −23 dB/sn |
+| Yeni sentez | −9,0 | −4,1 | −5,8 | −8,0 | −11,7 | −16,4 | 2,4 → 2,0 | −36 dB/sn |
+
+Eski sentezde temel ses her zaman en güçlüydü ve spektrum düzgünce azalıyordu; kulağa piyano gibi geliyordu.
+Gerçek udda gövde pes sesi zayıf yayar. Kestirilen gövde tepkisi: 140 Hz altı ~−20 dB, en güçlü bölge
+175–350 Hz, daha tizde oktavda ~−6 dB, 2,5 kHz üstü hızla düşüyor. Bu tepki `UD_GOVDE` tablosuna girdi.
+
+Çift tel vurusu: temel ses zarfı gerçek kayıtlarda ±1,9 / 3,2 / 5,2 dB dalgalanıyor (p25 / medyan / p75).
+Yeni sentezde ±2,3–2,6 dB (çift tel ±2 cent, tel payları 0,7 / 0,3). Bam tek tel; akort referansı da tek tel.
+
+Perde doğruluğu: çift telde en çok 0,2 cent sapma, tek telde 0.
+
+Sınırlar:
+- Kayıtların mikrofon ve oda rengi ölçüme karışıyor.
+- Spektral merkez hâlâ gerçeğin altında (7.–10. harmonikler). Kayıtlarda bu bölge çok düzensiz, bilerek kovalanmadı.
+- "Ud gibi mi" sorusunun son hakemi dinlemek: karşılaştırma WAV'ları `cikti/referans/` klasöründe (eski / yeni / gerçek).
+
 ## Neyi ölçer, neyi ölçmez
 
 Sentezleyici perdeyi 0,01 koma içinde üretir (YIN ile doğrulandı) ve gerçek udun perde tespitini
