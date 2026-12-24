@@ -2014,6 +2014,46 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     g.gain.setTargetAtTime(0, end - 0.02, 0.015);
     src.start(t0); src.stop(end + 0.1);
   }
+  // Tel tınlaması (2026-12-24): gerçek udda nota bitince ses kesilmez. Tel, (1) aynı tel yeniden çalınınca,
+  // (2) basılı perdede o parmak başka bir yere gidince (parmak kalkar), (3) susta (sağ el susturur) ya da
+  // (4) doğal olarak sönünce susar. Boş tel en çok UD_TINLA_ACIK, basılı perde en çok UD_TINLA_BASILI saniye
+  // daha tınlar (basılı perdede parmak bir süre sonra gevşer). Tel ve parmak parmak-tel önerisinden
+  // (pickedSeq) gelir. Eski davranış her notayı süresi bitince kesiyordu: kulağa klavye gibi geliyordu.
+  const UD_TINLA_ACIK = 1.6, UD_TINLA_BASILI = 0.5;
+  // notes[i]'nin tınlama süresi (notes[i].t ölçeğinde, saniye). sinir: bu indexten sonrasına bakma ve
+  // o noktada sustur (Öğren modunda ölçü sonu: ölçü tekrar edileceği için).
+  function tinlamaSuresi(i, sinir = notes.length){
+    const n = notes[i], p = pickedSeq[i], son = n.t + n.dur;
+    if (!p || $('sndSel').value !== 'ud') return n.dur * 0.96;
+    let bitis = son + (p.finger === 0 ? UD_TINLA_ACIK : UD_TINLA_BASILI), j = i + 1;
+    for (; j < sinir && notes[j].t < bitis; j++){
+      const m = notes[j];
+      if (m.rest){ bitis = Math.max(son, m.t); break; }                       // sus: sağ el susturur
+      const q = pickedSeq[j]; if (!q) continue;
+      if (q.si === p.si || (p.finger > 0 && q.finger === p.finger)){ bitis = Math.max(son, m.t); break; }
+    }
+    if (j >= sinir && sinir < notes.length) bitis = Math.min(bitis, notes[sinir].t);
+    else if (j >= sinir) bitis = Math.min(bitis, son + UD_TINLA_ACIK);
+    return Math.max(0.06, bitis - n.t);
+  }
+  // Ud notası, verilen süre kadar tınlar; sonra parmak/el susturur (30 ms, yumuşak: tık sesi olmasın).
+  function udCal(freq, t0, sure, dest){
+    const {buf, rate} = udBuffer(freq, true);
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = buf; src.playbackRate.value = rate;
+    f.type = 'lowpass'; f.frequency.value = 3200;
+    src.connect(f).connect(g).connect(dest);
+    const end = t0 + sure;
+    g.gain.setValueAtTime(1, t0);
+    g.gain.setTargetAtTime(0, end, 0.03);
+    src.start(t0); src.stop(Math.min(end + 0.25, t0 + buf.duration + 0.01));
+  }
+  // Eserin i. notasını çalar: ud sesinde tel tınlamasıyla, diğer seste eskisi gibi.
+  function notaCal(i, t0, sp, dest, sinir){
+    const n = notes[i];
+    if ($('sndSel').value === 'ud') return udCal(freqOf(n), t0, tinlamaSuresi(i, sinir) / sp, dest);
+    tone(freqOf(n), t0, n.dur / sp, dest);
+  }
   function tone(freq, t0, dur, dest){
     if ($('sndSel').value === 'ud') return pluck(freq, t0, dur, dest);
 
@@ -2042,7 +2082,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     const base = notes[from].t, sp = speed();
     for (let i = from; i < notes.length; i++){
       const n = notes[i]; if (n.rest) continue;
-      tone(freqOf(n), startAt + (n.t - base)/sp, n.dur/sp, master);
+      notaCal(i, startAt + (n.t - base)/sp, sp, master);
       // Solfej peşin zamanlanmaz; her nota çalındığında tick() içinde o an üretilir (düğüm yığılmasını önler).
     }
     playing = true; $('playBtn').disabled = true; $('stopBtn').disabled = false;
@@ -2287,7 +2327,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
         const n = notes[j];
         const dur = n.dur / sp;
         if (!n.rest){
-          tone(freqOf(n), t, dur * 0.95, ctx.destination);
+          notaCal(j, t, sp, ctx.destination, end);               // ölçü sonunda susar (tekrar gelecek)
           scheduleUI((t - ctx.currentTime) * 1000, j);
         }
         t += dur;
@@ -2304,7 +2344,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
         const n = notes[j];
         const dur = n.dur / sp;
         if (!n.rest){
-          tone(freqOf(n), t, dur * 0.95, ctx.destination);
+          notaCal(j, t, sp, ctx.destination, played === 2 ? j + 1 : nextEnd);
           scheduleUI((t - ctx.currentTime) * 1000, j);
           played++;
         }

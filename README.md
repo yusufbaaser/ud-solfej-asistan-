@@ -21,7 +21,7 @@ Makam müziği öğrenimi geleneksel olarak meşk yoluyla, yani hocayı dinleyip
 
 | Özellik | Açıklama |
 |---|---|
-| **Ud ses motoru** | Toplamalı tel modeli. Gerçek ud kayıtlarından ölçülen gövde tepkisi kullanılır (pes seste temel zayıf, 175–350 Hz güçlü). Mızrap noktası modellenir, çift tel vurusu var, harmonikler kendi hızıyla söner. Perde tam, tını her seferinde aynı; Web Audio API ile tarayıcıda üretilir. Ölçüm: [`test/ud_tini/`](test/README.md). |
+| **Ud ses motoru** | Toplamalı tel modeli. Gerçek ud kayıtlarından ölçülen gövde tepkisi kullanılır (pes seste temel zayıf, 175–350 Hz güçlü). Mızrap noktası modellenir, çift tel vurusu var, harmonikler kendi hızıyla söner. Nota bitince tel tınlamaya devam eder; parmak-tel önerisine göre aynı tel yeniden çalınınca, parmak kalkınca ya da susta susar. Perde tam, tını her seferinde aynı; Web Audio API ile tarayıcıda üretilir. Ölçüm: [`test/ud_tini/`](test/README.md). |
 | **53 koma hassasiyetinde çalma** | Notalar SymbTr'deki koma değerlerinden frekansa çevrilir ve **udun gerçek perdesinde** çalınır: Bolahenk'te ud yazılıştan bir oktav + bir dörtlü pes ses verir (Dügâh, yani yazılan La4, 165 Hz). Böylece öğrenci uygulamayla birlikte çalabilir. Arel-Ezgi-Uzdilek, 53 eşit koma ve karşılaştırma için Batı 12 ses akordu seçilebilir. |
 | **SymbTr eser yükleme** | SymbTr `.txt` dosyaları tek tek ya da klasör olarak yüklenebilir; makam ve forma göre listelenir. |
 | **Gömülü örnek eserler** | Uygulamanın içinde, telif süresi dolmuş ya da anonim 10 örnek eser bulunur (kolaydan zora); internet bağlantısı olmadan, dosya doğrudan açıldığında da çalışır. |
