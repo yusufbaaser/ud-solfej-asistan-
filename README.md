@@ -34,10 +34,7 @@ Makam müziği öğrenimi geleneksel olarak meşk yoluyla, yani hocayı dinleyip
 
 ## Solfej sisteminin durumu
 
-Uygulama, ud ezgiyi çalarken notaların solfej hecelerini (Do, Re, Mi…) insan sesiyle söyleyebilir. İki seçenek vardır:
-
-- **İnsan sesi:** Heceler [Piper](https://github.com/rhasspy/piper) Türkçe nöral TTS ile üretilmiş, TD-PSOLA yöntemiyle sabit perdeli şarkı notalarına dönüştürülmüş ve uygulamaya gömülmüştür. Çalma sırasında her hece notanın koma hassas perdesine getirilir.
-- **İnsan sesi (iyileştirilmiş):** Aynı yaklaşımın üzerine perde kayışı, vibrato, doğal bitiş ve EQ ekleyen deneysel bir sürüm.
+Uygulama, ud ezgiyi çalarken notaların solfej hecelerini (Do, Re, Mi…) insan sesiyle söyleyebilir (menüde **insan sesi (beta)**). Heceler [Piper](https://github.com/rhasspy/piper) Türkçe nöral TTS ile üretilmiş, TD-PSOLA yöntemiyle sabit perdeli şarkı notalarına dönüştürülmüş ve uygulamaya gömülmüştür. Çalma sırasında her hece notanın koma hassas perdesine getirilir; perde kayışı, vibrato, doğal bitiş ve EQ eklenir.
 
 **Durum:** Heceler doğru perdede üretilmektedir, ancak ses doğallığı henüz hedeflenen seviyede değildir. Konuşma sentezinden türetilen sesin şarkı söyleme kalitesinde bir sınırı olduğu görülmüştür. Bu nedenle klasik solfej icrasına uygun, gerçek bir erkek sesine dayanan yeni bir yaklaşım araştırılmaktadır. Solfej özelliği bu haliyle **geliştirme aşamasında** kabul edilmelidir.
 

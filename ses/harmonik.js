@@ -1,6 +1,6 @@
 // Harmonik + gürültü yeniden sentezi (C adımı, DENEME) — saf JS, bağımlılık yok.
 // Konuşma hecesinden (Piper TTS çıktısı) şarkı notası örneği üretir; çıktı biçimi psola.js uret()'in
-// --yeni hâliyle aynıdır ({ y, u, ls, le, te, td }), yani insanSolfej2'nin çalma zinciriyle çalınabilir.
+// çıktısıyla aynıdır ({ y, u, ls, le, te, td }), yani insanSolfej'in çalma zinciriyle çalınabilir.
 //
 // Fark: ünlü, konuşma taneciklerinin yeniden dizilmesiyle (PSOLA) değil, SIFIRDAN üretilir:
 //   1) Ayrıştırma: her perde işaretinde 3 periyotluk pencere → FFT → log genlik → kepstrum yumuşatma +

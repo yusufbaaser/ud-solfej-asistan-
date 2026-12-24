@@ -53,7 +53,7 @@ function isaretle(x, sr){
 
 // x: hece (Float32Array, sr Hz), Ft: hedef perde (Hz).
 // merkez: döngülenecek kararlı ünlü penceresinin işaret dizisindeki konumu (0–1).
-// Seçenekler (hepsi kapalıyken eski davranış birebir korunur — SOLFEJ_INSAN bununla üretildi):
+// Seçenekler (SOLFEJ_INSAN üçü de açıkken üretilir, bkz. solfej_gom.js):
 //   genis:   tanecik penceresinin yarı genişliği max(T, P). Aşağı kaydırmada (P > T) pencere 2T kalınca
 //            tanecikler arasında boşluk kalıyor, her periyotta genlik çukuru → vızıltı. 2P genişlikteki
 //            Hann pencereleri P aralıkla toplanınca toplam sabit (= 1) olur.

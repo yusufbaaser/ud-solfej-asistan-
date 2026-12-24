@@ -12,8 +12,7 @@
 // Gereken (herhangi bir klasörde kurup NODE_PATH ile gösterilebilir):
 //   npm i onnxruntime-web wasm-media-encoders
 // Kullanım (repo kökünden):
-//   node ses/solfej_gom.js [önbellek-klasörü]          → SOLFEJ_INSAN  ("insan sesi"; eski PSOLA)
-//   node ses/solfej_gom.js --yeni [önbellek-klasörü]   → SOLFEJ_INSAN2 ("insan sesi (iyileştirilmiş)"):
+//   node ses/solfej_gom.js [önbellek-klasörü]          → SOLFEJ_INSAN ("insan sesi (beta)"):
 //        geniş pencere max(T, P), tohumlu rastgele yürüyüşlü 0,5 sn döngü, doğal bitiş kuyruğu (te/td)
 //   (model ~63 MB ilk seferde indirilir)
 const fs = require('fs'), path = require('path');
@@ -40,9 +39,9 @@ const MERKEZ_ADAY = { Sol: [0.3, 0.35, 0.4, 0.45], Do: [0.35, 0.4, 0.45, 0.5, 0.
 const MERKEZ_VARSAYILAN = [0.45, 0.5, 0.55, 0.6, 0.65, 0.7];
 const HEDEF_RMS = 0.15, TEPE_SINIR = 0.6;
 
-const argv = process.argv.slice(2), YENI = argv.includes('--yeni');
-const HEDEF = YENI ? 'SOLFEJ_INSAN2' : 'SOLFEJ_INSAN';
-const URET_EK = YENI ? { genis: true, yuruyus: 0.5, kuyruk: true } : {};
+const argv = process.argv.slice(2);
+const HEDEF = 'SOLFEJ_INSAN';
+const URET_EK = { genis: true, yuruyus: 0.5, kuyruk: true };
 const onbellek = argv.find(a => !a.startsWith('--')) || path.join(require('os').tmpdir(), 'piper-tr');
 const html = path.join(__dirname, '..', 'index.html');
 
@@ -107,7 +106,7 @@ async function indir(url, yer){
       console.log(key, h.padEnd(3), Ft.toFixed(1) + ' Hz', 'merkez', secilen, 'oktav hatası', s.q.oktav, 'alt-harm.', s.q.alt.toFixed(3), 'yayılım', s.q.yay.toFixed(1) + 'c', 'ünlü', (s.u / sr).toFixed(3) + ' s', 'döngü', ((s.le - s.ls) / sr * 1000).toFixed(0) + ' ms', 'ogg', ogg.length, 'B');
     }
   }
-  const satir = '  const ' + HEDEF + ' = ' + JSON.stringify(out) + ';   // ses/solfej_gom.js' + (YENI ? ' --yeni' : '') + ' üretir — elle düzenleme';
+  const satir = '  const ' + HEDEF + ' = ' + JSON.stringify(out) + ';   // ses/solfej_gom.js üretir — elle düzenleme';
   const h = fs.readFileSync(html, 'utf8'), re = new RegExp('^  const ' + HEDEF + ' = .*$', 'm');
   if (!re.test(h)) throw new Error('index.html içinde "  const ' + HEDEF + ' = " satırı bulunamadı');
   fs.writeFileSync(html, h.replace(re, () => satir));
