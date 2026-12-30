@@ -1,6 +1,6 @@
 # Değerlendirme ölçümü: v2_tohum777
 
-Üretim: `node test/olc.js --isci 5 --tohum 777 --ad v2_tohum777` · tohum 777 · 630 senaryo · 157 sn · 2200 SymbTr eseri
+Üretim: `node test/olc.js --isci 5 --tohum 777 --ad v2_tohum777` · tohum 777 · 630 senaryo · 145 sn · 2200 SymbTr eseri
 
 Ölçülen sistem: `icraDegerlendir` (ham ses, vuruş tespiti, toleranslı hizalama). Sinyaller sentetiktir (test/sentez.js):
 bu ölçüm değerlendirme **mantığını** sınar; gerçek ud kayıtlarıyla doğrulanmadıkça akustik sağlamlık iddiası taşımaz.
@@ -18,6 +18,8 @@ bu ölçüm değerlendirme **mantığını** sınar; gerçek ud kayıtlarıyla d
 | Atlanan nota yakalama (doğru notada) | 100% | 96% | 98% |
 | Atlama/fazla sonrası doğru notalarda alarm | 1% | 0% | 2% |
 | **Uyarı kesinliği** (kırmızıların gerçekten hatalı notada olanı) | 96% | 92% | 85% |
+| Fazla nota yakalama (senaryo) | 84% | 78% | 73% |
+| Fazla nota yokken "fazla" deme (senaryo) | 0% | 0% | 0% |
 | Ritim hatası (≥ 80 ms) yakalama | 86% | 89% | 89% |
 | Zamanında notaya (< 40 ms) ritim uyarısı | 0% | 0% | 0% |
 | Zaman ölçüm hatası medyanı | 4 ms | 4 ms | 4 ms |

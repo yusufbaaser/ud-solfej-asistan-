@@ -1,6 +1,6 @@
 # Değerlendirme ölçümü: v2_gercek_tini
 
-Üretim: `node test/olc.js --isci 6 --tini kayit --ad v2_gercek_tini` · tohum 2026 · 630 senaryo · 143 sn · 2200 SymbTr eseri
+Üretim: `node test/olc.js --isci 5 --tini kayit --ad v2_gercek_tini` · tohum 2026 · 630 senaryo · 164 sn · 2200 SymbTr eseri
 
 Ölçülen sistem: `icraDegerlendir` (ham ses, vuruş tespiti, toleranslı hizalama). Sinyaller sentetiktir (test/sentez.js):
 bu ölçüm değerlendirme **mantığını** sınar; gerçek ud kayıtlarıyla doğrulanmadıkça akustik sağlamlık iddiası taşımaz.
@@ -18,6 +18,8 @@ bu ölçüm değerlendirme **mantığını** sınar; gerçek ud kayıtlarıyla d
 | Atlanan nota yakalama (doğru notada) | 100% | 91% | 87% |
 | Atlama/fazla sonrası doğru notalarda alarm | 0% | 1% | 7% |
 | **Uyarı kesinliği** (kırmızıların gerçekten hatalı notada olanı) | 95% | 80% | 61% |
+| Fazla nota yakalama (senaryo) | 80% | 79% | 61% |
+| Fazla nota yokken "fazla" deme (senaryo) | 0% | 3% | 0% |
 | Ritim hatası (≥ 80 ms) yakalama | 79% | 80% | 74% |
 | Zamanında notaya (< 40 ms) ritim uyarısı | 0% | 1% | 2% |
 | Zaman ölçüm hatası medyanı | 4 ms | 4 ms | 5 ms |

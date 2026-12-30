@@ -109,7 +109,7 @@ function senaryoUret(r, eserler, kosulAdi, tip) {
   const notalar = s.hedef.map((h, i) => {
     const o = olaylar.find(x => x.hedefIdx === i);
     return {
-      hedefKoma: h.kAE, ad: h.ad, tur: hataTip[i] || 'dogru',
+      hedefKoma: h.kAE, ad: h.ad, sure: h.dur, tur: hataTip[i] || 'dogru',
       calindi: !!o, sapma: o ? o.sapma : null, oktav: o ? o.oktav : 0,
       t: o ? o.t : null, tBeklenen: baslangic + (h.t - s.t0), zamanSapma: o ? o.t - (baslangic + (h.t - s.t0)) : null,
     };

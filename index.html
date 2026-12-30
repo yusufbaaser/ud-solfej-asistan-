@@ -1693,6 +1693,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     }
   }
   function micDur(){
+    if (recording){ micKayitIcin = false; recBitir(); }
     micAcik = false;
     if (micRAF) cancelAnimationFrame(micRAF);
     if (micStream) micStream.getTracks().forEach(t => t.stop());
@@ -1705,10 +1706,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     if (!micAcik) return;
     micAnalyser.getFloatTimeDomainData(micBuf);
     const c = Analiz.cerceveOlc(micBuf, ctx.sampleRate);
-    if (c){
-      micGoster(c.freq);
-      if (recording) recData.push({ t: ctx.currentTime - recStart, koma: c.koma });
-    }
+    if (c) micGoster(c.freq);
     micRAF = requestAnimationFrame(micDongu);
   }
   function micGoster(f){
@@ -1935,7 +1933,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     $('bpmChips').innerHTML = BPM_LIST.map(b => `<button class="bpmChip${b === siraBpm ? ' on' : ''}" data-bpm="${b}">${b}</button>`).join('');
   }
   $('bpmChips').onclick = e => {
-    const b = e.target.closest('[data-bpm]'); if (!b) return;
+    const b = e.target.closest('[data-bpm]'); if (!b || recording) return;   // kayıt sürerken tempo değişmesin
     siraBpm = +b.dataset.bpm; renderBpmChips();
     if (notes.length){
       const wasPlaying = playing, idx = Math.max(0, lastActive), son = calSon;
@@ -1968,67 +1966,124 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   function metStop(){ metOn = false; if (metTimer) clearTimeout(metTimer); }
 
   // ---------- Kayıt + değerlendirme ----------
-  // Öğrenci aktif ölçüyü seçili tempoda çalar; mikrofon perde dizisini kaydeder, sonra nota
-  // segmentlerine bölünüp beklenen ölçü notalarıyla karşılaştırılır (perde + ritim/sayı).
-  let micKayitIcin = false, recording = false, recData = [], recStart = 0;
+  // Ham ses AudioWorklet ile kesintisiz toplanır (ekran karelerine bağlı değil). 4 vuruş sayımdan sonra öğrenci
+  // aktif ölçüyü çalar, ölçü süresi dolunca kayıt kendiliğinden biter. Hesap: Analiz.icraDegerlendir (perde + ritim).
+  let micKayitIcin = false, recording = false, recNode = null, recParca = [], recIlk = null, recZaman = [], recGirisT = 0, recOlcu = [], sonKayit = null;
+  const KAYIT_WORKLET = `registerProcessor('kayit', class extends AudioWorkletProcessor {
+    constructor(){ super(); this.b = new Float32Array(2048); this.n = 0; }
+    process(g){ const x = g[0][0];
+      if (x){ if (!this.n) this.t = currentTime; this.b.set(x, this.n); this.n += x.length;
+        if (this.n >= 2048){ this.port.postMessage({ t: this.t, x: this.b.slice() }); this.n = 0; } }
+      return true; } });`;
+  let workletHazir = null;
+  function workletYukle(){
+    if (!workletHazir){
+      const url = URL.createObjectURL(new Blob([KAYIT_WORKLET], { type: 'text/javascript' }));
+      workletHazir = ctx.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
+      workletHazir.catch(() => { workletHazir = null; });
+    }
+    return workletHazir;
+  }
+  const hedefOlcu = () => notes.length && measures.length > 1 ? notes.slice(measures[seciliOlcu], measures[seciliOlcu + 1]) : [];
+  let recHazirlaniyor = false;
   async function recBasla(){
-    if (akort.acik) akortKapat();
-    stop();                               // çalan eser mikrofona karışmasın
-    micKayitIcin = !micAcik;             // kayıt için açıldıysa bitince kapansın
-    if (!micAcik) await micBasla();
-    if (!micAcik) return;                 // mikrofon izni yoksa
-    recData = []; recording = true; recStart = ctx.currentTime;
-    $('recBtn').textContent = '⏹ Durdur ve değerlendir'; $('recBtn').classList.add('kayitta');
-    $('recStatus').textContent = 'Kaydediliyor… metronoma uyarak çal.';
-    $('recResult').hidden = true;
-    metStart();                           // seçili BPM'de tempo referansı
+    if (recHazirlaniyor) return;
+    recHazirlaniyor = true;
+    try{
+      if (akort.acik) akortKapat();
+      stop();                               // çalan eser mikrofona karışmasın
+      micKayitIcin = !micAcik;             // kayıt için açıldıysa bitince kapansın
+      if (!micAcik) await micBasla();
+      if (!micAcik){ $('recStatus').textContent = $('micStatus').textContent; return; }   // mikrofon izni yoksa
+      try{ await workletYukle(); }
+      catch(e){ $('recStatus').textContent = 'Bu tarayıcıda ses kaydı başlatılamadı (' + (e.name || e.message) + ').'; if (micKayitIcin) micDur(); return; }
+      recParca = []; recIlk = null; recording = true; $('recResult').hidden = true;
+      recNode = new AudioWorkletNode(ctx, 'kayit', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
+      recNode.port.onmessage = e => { if (!recording) return; if (recIlk == null) recIlk = e.data.t; recParca.push(e.data.x); };
+      micSource.connect(recNode);
+      $('recBtn').textContent = '⏹ Durdur ve değerlendir'; $('recBtn').classList.add('kayitta');
+      metStart();                           // seçili BPM'de sayım + tempo referansı
+      const vurus = 60 / siraBpm, ilkTik = ctx.currentTime + 0.12, olcu = recOlcu = hedefOlcu().map(n => ({ ...n }));   // kopya: eser/tempo sonradan değişse de hedef sabit
+      recGirisT = ilkTik + 4 * vurus;
+      const bekle = (t, f) => recZaman.push(setTimeout(f, Math.max(0, (t - ctx.currentTime) * 1000)));
+      for (let i = 0; i < 4; i++) bekle(ilkTik + i * vurus, () => { $('recStatus').textContent = 'Hazırlan… ' + (i + 1); });
+      bekle(recGirisT, () => { $('recStatus').textContent = 'Şimdi çal!' + (olcu.length ? ' Ölçü bitince kayıt kendiliğinden durur.' : ''); });
+      // Ağır çalana pay: ölçünün 1,25 katı + 1,5 sn. Eser seçili değilse en çok 60 sn.
+      const sure = olcu.length ? olcu.at(-1).t + olcu.at(-1).dur - olcu[0].t : 0;
+      bekle(recGirisT + (sure ? Math.min(60, sure * 1.25 + 1.5) : 60), () => recBitir());
+    } finally { recHazirlaniyor = false; }
   }
   function recBitir(){
+    if (!recording) return;
     recording = false; metStop();
+    recZaman.forEach(clearTimeout); recZaman = [];
+    try{ micSource.disconnect(recNode); }catch(e){}
+    recNode.port.onmessage = null; recNode = null;
     $('recBtn').textContent = '🔴 Kaydet ve değerlendir'; $('recBtn').classList.remove('kayitta');
     if (micKayitIcin && micAcik) micDur();
     $('recStatus').textContent = 'Değerlendiriliyor…';
-    analizEt();
+    // Sayımı at: girişten 0,4 sn önce başla (erken girene pay)
+    const tum = new Float32Array(recParca.reduce((s, p) => s + p.length, 0)); let i = 0;
+    for (const p of recParca){ tum.set(p, i); i += p.length; }
+    recParca = [];
+    const bas = recIlk == null ? 0 : Math.max(0, Math.round((recGirisT - 0.4 - recIlk) * ctx.sampleRate));
+    sonKayit = { x: tum.subarray(Math.min(bas, tum.length)), sr: ctx.sampleRate, bpm: siraBpm, olcu: seciliOlcu + 1, notlar: recOlcu };
+    setTimeout(analizEt, 30);               // önce "Değerlendiriliyor…" ekrana gelsin
   }
-  // Kayıt ölçümlerini beklenen ölçü notalarıyla karşılaştırır (hesap: Analiz.degerlendir) ve sonucu gösterir.
+  function kayitIndir(){
+    const { x, sr, bpm, olcu } = sonKayit, v = new DataView(new ArrayBuffer(44 + x.length * 2));
+    const yaz = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    yaz(0, 'RIFF'); v.setUint32(4, 36 + x.length * 2, true); yaz(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); yaz(36, 'data'); v.setUint32(40, x.length * 2, true);
+    for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }));
+    a.href = url; a.download = `ud-kaydi_olcu${olcu}_${bpm}bpm.wav`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+  const INDIR_HTML = '<div style="margin-top:10px"><button id="kayitIndir">⬇ Kaydı WAV indir</button></div>';
+  function sonucGoster(html, durum){
+    $('recResult').innerHTML = html + INDIR_HTML; $('recResult').hidden = false; $('recStatus').textContent = durum;
+    $('kayitIndir').onclick = kayitIndir;
+  }
+  // Son kaydı beklenen ölçü notalarıyla karşılaştırır ve sonucu gösterir.
   function analizEt(){
-    let hedef = [];
-    if (notes.length && measures.length > 1){
-      const m = seciliOlcu;
-      hedef = notes.slice(measures[m], measures[m + 1]).filter(n => !n.rest);
-    }
+    const { x, sr, notlar: olcu, bpm } = sonKayit, hedef = olcu.filter(n => !n.rest);
     if (!hedef.length){
       // Eser/ölçü yoksa: yalnızca çalınan perdeleri listele
-      const segs = Analiz.segmentle(recData);
-      if (!segs.length){ $('recResult').innerHTML = '<div class="muted">Ses algılanamadı. Mikrofona daha yakın, net çal.</div>'; $('recResult').hidden = false; $('recStatus').textContent = ''; return; }
-      let rows = segs.map(s => { const kk = ((Math.round(s.ort - Analiz.BOLAHENK) - 296) % 53 + 53) % 53 + 296; let p = '', bd = 1e9; for (const [kc, ad] of MIC_PERDELER){ const dd = Math.abs(kk - kc); if (dd < bd){ bd = dd; p = ad; } } return `<tr><td>${p}</td><td>${(s.t1 - s.t0).toFixed(2)} sn</td></tr>`; }).join('');
-      $('recResult').innerHTML = `<div style="font-weight:700;margin-bottom:4px">Çaldığın perdeler:</div><table>${rows}</table><div class="muted" style="margin-top:6px">Perde doğruluğu için listeden bir eser ve ölçü seç.</div>`;
-      $('recResult').hidden = false; $('recStatus').textContent = 'Hazır.'; return;
+      const segs = Analiz.notalaraBol(x, sr);
+      if (!segs.length){ sonucGoster('<div class="muted">Ses algılanamadı. Mikrofona daha yakın, net çal.</div>', ''); return; }
+      let rows = segs.map(s => { const kk = ((Math.round(s.koma - Analiz.BOLAHENK) - 296) % 53 + 53) % 53 + 296; let p = '', bd = 1e9; for (const [kc, ad] of MIC_PERDELER){ const dd = Math.abs(kk - kc); if (dd < bd){ bd = dd; p = ad; } } return `<tr><td>${p}</td><td>${(s.t1 - s.t0).toFixed(2)} sn</td></tr>`; }).join('');
+      sonucGoster(`<div style="font-weight:700;margin-bottom:4px">Çaldığın perdeler:</div><table>${rows}</table><div class="muted" style="margin-top:6px">Perde doğruluğu için listeden bir eser ve ölçü seç.</div>`, 'Hazır.'); return;
     }
     // Kayıt udun gerçek sesini içerir; hedefler de ona çevrilir (Bolahenk: yazılış − 75 koma)
-    const sonuc = Analiz.degerlendir(recData, hedef.map(n => komaOf(n) + Analiz.BOLAHENK));
-    const segs = sonuc.segs, ok = sonuc.yeterli, oran = sonuc.oran;
-    const SINIF = { tam: 'rOk', yakin: 'rNear', kotu: 'rBad', yok: 'rBad' };
-    let rows = '';
+    const sonuc = Analiz.icraDegerlendir(x, sr, hedef.map(n => ({ koma: komaOf(n) + Analiz.BOLAHENK, t: n.t - olcu[0].t, sure: n.dur })));
+    if (!sonuc.segs.length){ sonucGoster('<div class="muted">Ses algılanamadı. Mikrofona daha yakın, net çal.</div>', ''); return; }
+    const SINIF = { tam: 'rOk', yakin: 'rNear', oktav: 'rNear', kotu: 'rBad', yok: 'rBad' };
+    let rows = '', zamansiz = 0;
     sonuc.notalar.forEach((r, i) => {
       const ad = notaSolfej(hedef[i].name), dev = r.sapma;
       const txt = r.durum === 'yok' ? 'çalınmadı' : r.durum === 'tam' ? '✓ tam'
+        : r.durum === 'oktav' ? 'bir oktav ' + (r.oktav > 0 ? 'tiz' : 'pes')
         : (dev > 0 ? '+' : '') + dev.toFixed(1) + ' koma ' + (dev > 0 ? 'tiz' : 'pes');
-      rows += `<tr><td>${ad}</td><td class="${SINIF[r.durum]}">${txt}</td></tr>`;
+      const kayik = r.zaman != null && Math.abs(r.zaman) > Analiz.ICRA.ritimEsik; if (kayik) zamansiz++;
+      rows += `<tr><td>${ad}</td><td class="${SINIF[r.durum]}">${txt}</td>${kayik ? `<td class="rNear">${Math.round(Math.abs(r.zaman) * 1000)} ms ${r.zaman > 0 ? 'geç' : 'erken'}</td>` : ''}</tr>`;
     });
-    let html = `<div style="font-weight:700;margin-bottom:4px">Sonuç: ${hedef.length} notadan ${ok}'i yeterli perdede</div><table>${rows}</table>`;
-    if (segs.length !== hedef.length) html += `<div class="muted" style="margin-top:6px">${hedef.length} nota beklenirken ${segs.length} ayrı ses algılandı — fazla/eksik nota ya da ritim kayması olabilir.</div>`;
+    let html = `<div style="font-weight:700;margin-bottom:4px">Perde: ${hedef.length} notanın ${sonuc.yeterli} tanesi yeterli · Ritim: ${zamansiz ? zamansiz + ' nota zamanında değil' : '✓ zamanında'}</div><table>${rows}</table>`;
+    if (sonuc.fazla.length) html += `<div class="muted" style="margin-top:6px">Ölçüde olmayan ${sonuc.fazla.length} ses daha duyuldu.</div>`;
+    if (Math.abs(sonuc.tempo - 1) > 0.05) html += `<div class="rNear" style="margin-top:6px">Metronomdan ${sonuc.tempo > 1 ? 'hızlı' : 'yavaş'} çaldın (yaklaşık ${Math.round(bpm * sonuc.tempo)} BPM).</div>`;
+    // Bütün notalar aynı yöne kaymışsa sorun parmakta değil akortta olabilir
+    const sap = sonuc.notalar.filter(r => r.sapma != null).map(r => r.sapma).sort((a, b) => a - b), orta = sap[sap.length >> 1];
+    const akortKaymis = sap.length >= 4 && Math.abs(orta) > 0.8 && sap.filter(s => Math.abs(s - orta) < 0.6).length >= sap.length * 0.75;
+    if (akortKaymis) html += `<div class="rNear" style="margin-top:6px">Notaların neredeyse hepsi aynı miktarda (${Math.abs(orta).toFixed(1)} koma) ${orta > 0 ? 'tiz' : 'pes'}. Udun akordu kaymış olabilir; 🎻 Akort ile bak.</div>`;
     if (sonuc.basarili){
-      const idx = BPM_LIST.indexOf(siraBpm);
+      const idx = BPM_LIST.indexOf(bpm);
       html += idx < BPM_LIST.length - 1
         ? `<div class="rOk" style="margin-top:8px">👏 Güzel! Bir üst tempoya geç: <b>${BPM_LIST[idx + 1]} BPM</b>.</div>`
         : `<div class="rOk" style="margin-top:8px">👏 En yüksek tempoda da başardın!</div>`;
     } else {
       html += `<div class="rNear" style="margin-top:8px">Aynı tempoda biraz daha çalış, sonra tekrar dene.</div>`;
     }
-    if (!akort.yapildi) html += `<div class="muted" style="margin-top:6px">İpucu: bu oturumda akort yapılmadı. Ud akortsuzsa doğru bastığın perdeler de kaymış görünür; önce 🎻 Akort.</div>`;
-    $('recResult').innerHTML = html; $('recResult').hidden = false;
-    $('recStatus').textContent = 'Değerlendirme hazır.';
+    if (!akort.yapildi && !akortKaymis) html += `<div class="muted" style="margin-top:6px">İpucu: bu oturumda akort yapılmadı. Ud akortsuzsa doğru bastığın perdeler de kaymış görünür; önce 🎻 Akort.</div>`;
+    sonucGoster(html, 'Değerlendirme hazır.');
   }
   $('recBtn').onclick = () => recording ? recBitir() : recBasla();
   // Dinlenecek / kaydedilecek ölçü. Öğren moduyla ortak: oradan çıkınca kalınan ölçü seçili gelir.

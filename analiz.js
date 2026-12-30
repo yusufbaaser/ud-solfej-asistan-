@@ -379,6 +379,7 @@
     altEsik: 0.4,               // periyodun 1/2, 1/3, 1/4'ü bundan iyi uyuyorsa o perde de adaydır
     vurusAdim: 0.005, vurusN: 1024, vurusEsik: 0.16, vurusAra: 0.05,
     perdeDegisim: 1.3,          // vuruşsuz (çekme) nota sınırı için en az perde farkı (koma)
+    fazlaGuc: 0.25,             // "fazla nota" demek için en az vuruş gücü
     atla: 1.3, fazla: 1.1,      // hizalama: çalınmayan nota / fazladan nota bedeli
     bolunme: 0.3,               // aynı perdede ikinci vuruş (yanlış vuruş tespiti olabilir)
     zamanOlcek: 0.2, zamanTavan: 1.5, perdeOlcek: 5,
@@ -517,7 +518,7 @@
     return { bedel: C[m * G + n], es, fazla: fazla.reverse() };
   }
 
-  // x: ham kayıt (Float32Array), hedef: [{ koma (duyulan perde), t (ölçü başından, sn) }].
+  // x: ham kayıt (Float32Array), hedef: [{ koma (duyulan perde), t (ölçü başından, sn), sure }].
   // Dönüş degerlendir() ile aynı alanlar + nota başına zaman (sn, + geç), durum 'oktav', fazla, tempo, oktavKay.
   function icraDegerlendir(x, sr, hedef) {
     const cal = notalaraBol(x, sr), n = hedef.length;
@@ -547,7 +548,12 @@
       if (durum === 'tam' || durum === 'yakin') yeterli++;
       return { durum, sapma, oktav, zaman: cal[i].t0 - en.kay - en.olcek * h.t };
     });
-    const oran = n ? yeterli / n : 0, fazla = en ? en.fazla.map(i => cal[i]) : [];
+    const oran = n ? yeterli / n : 0, bitis = n ? hedef[n - 1].t + (hedef[n - 1].sure || 0.5) : 0;
+    // Ölçü dışındaki sesler (son notanın tınısı, sayım) ve belirsiz kısa parçalar fazla nota sayılmaz
+    const fazla = en ? en.fazla.map(i => cal[i]).filter(c => {
+      const T = (c.t0 - en.kay) / en.olcek;
+      return c.guc >= ICRA.fazlaGuc && c.t1 - c.t0 >= 0.08 && T > -0.1 && T < bitis - 0.05;
+    }) : [];
     return { segs: cal, notalar, yeterli, oran, basarili: oran >= ESIK.basari, fazla, tempo: en ? 1 / en.olcek : null, oktavKay: en ? en.oktavKay : 0, giris: en ? en.kay : null };
   }
 

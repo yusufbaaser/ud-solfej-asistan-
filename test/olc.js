@@ -67,6 +67,7 @@ function puanla(sen, sonuc) {
     kusursuz: satirlar.every(x => x.dogruRapor),
     sayiUyarisi: sonuc.segs.length !== n.length,
     segSayisi: sonuc.segs.length,
+    fazlaSayisi: sonuc.fazla ? sonuc.fazla.length : null,
   };
 }
 
@@ -99,7 +100,7 @@ function kumeOlc({ kosul, tip, no }) {
     const x = icraSentezle(sen.olaylar, sen.toplamSure, SR, KOSULLAR[kosul], sen.bpm, r);
     const { recData, kareler, gecikme } = mevcutYakalama(x, SR, r);
     const sonuc = YONTEM === 'v1' ? Analiz.degerlendir(recData, sen.dogru.notalar.map(g => g.hedefKoma + Analiz.BOLAHENK))
-      : Analiz.icraDegerlendir(x, SR, sen.dogru.notalar.map(g => ({ koma: g.hedefKoma + Analiz.BOLAHENK, t: g.tBeklenen - sen.baslangic })));
+      : Analiz.icraDegerlendir(x, SR, sen.dogru.notalar.map(g => ({ koma: g.hedefKoma + Analiz.BOLAHENK, t: g.tBeklenen - sen.baslangic, sure: g.sure })));
     out.push({ sen, p: puanla(sen, sonuc), kt: kareTanisi(sen, kareler, gecikme) });
     const w = no * N + i + 1;
     if (w <= WAV) wavYaz(path.join(__dirname, 'cikti', `${String(w).padStart(2, '0')}_${kosul}_${tip}_${sen.eser.replace(/\.txt$/, '').slice(0, 40)}.wav`), x, SR);
@@ -147,6 +148,8 @@ function ozet(kume) {
     ritimYakalama: (a => yuzde(a.filter(x => x.zamanAlarm).length, a.length))(sat.filter(x => x.zamanSapma != null && Math.abs(x.zamanSapma) >= 0.08)),
     ritimAlarm: (a => yuzde(a.filter(x => x.zamanAlarm).length, a.length))(sat.filter(x => x.zamanSapma != null && Math.abs(x.zamanSapma) < 0.04)),
     zamanHataMedyan: (a => a.length ? (1000 * medyan(a)).toFixed(0) + ' ms' : '—')(sat.map(x => x.zamanHata).filter(v => v != null)),
+    fazlaYakalama: (a => yuzde(a.filter(k => k.p.fazlaSayisi > 0).length, a.length))(kume.filter(k => k.sen.dogru.fazlaSayisi > 0)),
+    hayaletFazla: (a => yuzde(a.filter(k => k.p.fazlaSayisi > 0).length, a.length))(kume.filter(k => !k.sen.dogru.fazlaSayisi)),
     kareDogru: yuzde(kt.dogru, kt.toplam), kareOktav: yuzde(kt.oktav, kt.toplam),
     kareBos: yuzde(kt.bos, kt.toplam), kareYanlis: yuzde(kt.yanlis, kt.toplam),
   };
@@ -183,6 +186,8 @@ ${tablo(['Ölçüt', ...kosullar], [
   kosulSatir('Atlanan nota yakalama (doğru notada)', g => g.atlamaYakalama),
   kosulSatir('Atlama/fazla sonrası doğru notalarda alarm', g => g.kaymaSonrasiAlarm),
   kosulSatir('**Uyarı kesinliği** (kırmızıların gerçekten hatalı notada olanı)', g => g.uyariKesinligi),
+  kosulSatir('Fazla nota yakalama (senaryo)', g => YONTEM === 'v1' ? 'ölçülmüyor' : g.fazlaYakalama),
+  kosulSatir('Fazla nota yokken "fazla" deme (senaryo)', g => YONTEM === 'v1' ? '—' : g.hayaletFazla),
   kosulSatir('Ritim hatası (≥ 80 ms) yakalama', g => YONTEM === 'v1' ? 'ölçülmüyor' : g.ritimYakalama),
   kosulSatir('Zamanında notaya (< 40 ms) ritim uyarısı', g => YONTEM === 'v1' ? '—' : g.ritimAlarm),
   kosulSatir('Zaman ölçüm hatası medyanı', g => g.zamanHataMedyan),
