@@ -57,6 +57,15 @@ function tel(freq, uzunluk, sr, r, o = {}) {
   return out;
 }
 
+// ---------- Gerçek ud kaydından nota (k.ornekler: [{ f, sr, x }]) ----------
+// En yakın perdeli kayıt, hızı değiştirilerek istenen frekansa getirilir (doğrusal ara değer).
+function kayittan(ornekler, freq, uzunluk, sr, genlik) {
+  const uzak = o => Math.abs(Math.log2(freq / o.f)), o = ornekler.reduce((a, b) => uzak(b) < uzak(a) ? b : a);
+  const adim = freq / o.f * o.sr / sr, out = new Float32Array(uzunluk);
+  for (let i = 0; i < uzunluk; i++) { const p = i * adim, j = p | 0; if (j + 1 >= o.x.length) break; out[i] = genlik * (o.x[j] + (p - j) * (o.x[j + 1] - o.x[j])); }
+  return out;
+}
+
 // ---------- Oda yankısı: Schroeder (4 tarak + 2 tüm geçiren) ----------
 function yanki(x, sr, rt, islak) {
   if (!(rt > 0) || !(islak > 0)) return x;
@@ -107,7 +116,8 @@ function icraSentezle(olaylar, toplamSure, sr, k, bpm, r) {
     const ortak = { parlaklik: o.legato ? 0.15 : r.aralik(0.45, 0.8), konum: r.aralik(0.1, 0.2), t60: 1.6 * Math.pow(220 / f, 0.3) };
     const genlik = o.legato ? 0.35 : r.aralik(0.75, 1);
     const teller = [];
-    if (k.ciftTel) {
+    if (k.ornekler) teller.push(kayittan(k.ornekler, f, L, sr, genlik));   // çift tel zaten kayıtta
+    else if (k.ciftTel) {
       const c = r.aralik(k.ciftTel[0], k.ciftTel[1]) / 2;   // iki tel arası toplam sapma (cent)
       teller.push(tel(f * Math.pow(2, c / 1200), L, sr, r, { ...ortak, genlik }));
       teller.push(tel(f * Math.pow(2, -c / 1200), L, sr, r, { ...ortak, genlik: genlik * 0.8, t60: ortak.t60 * 0.9 }));

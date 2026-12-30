@@ -252,6 +252,13 @@
       let mn = 1; for (let t = tMin; t < tMax; t++) if (c[t] < mn) { mn = c[t]; tau = t; }
       if (tau < 0 || mn > 0.4) return { freq: 0, prob: 0 };
     }
+    // Periyodun 1/2, 1/3, 1/4'ü ne kadar iyi uyuyor (küçük = iyi). Önceki tel hâlâ tınlarken YIN iki sesin ortak
+    // katına (alt oktava) düşebilir; icra değerlendirmesi belirsizliği bu değerlerle çözer.
+    const alt = [2, 3, 4].map(b => {
+      const o = Math.round(tau / b); if (o - 2 < 2) return 1;
+      let en = 1; for (let t = o - 2; t <= o + 2; t++) if (c[t] < en && c[t] <= c[t - 1] && c[t] <= c[t + 1]) en = c[t];
+      return en;
+    });
     const prob = 1 - c[tau];
     // İnce aşama (tam hız)
     const n = buf.length, TM = Math.min(Math.ceil(sr / fMin) + D + 2, n >> 1), Wf = n - TM;
@@ -265,7 +272,7 @@
     }
     const s0 = df[best - a], s1 = df[best - a + 1], s2 = df[best - a + 2], pay = 2 * (s0 + s2 - 2 * s1);
     const ince = pay > 0 ? best + (s0 - s2) / pay : best;   // parabol tepesi (minimumda pay > 0)
-    return { freq: sr / ince, prob };
+    return { freq: sr / ince, prob, alt };
   }
 
   // Tek akort çerçevesi: { rms, freq (0 = yok), prob }. Sessizlikte YIN hiç çalıştırılmaz.
@@ -364,11 +371,192 @@
     };
   };
 
+  // =====================================================================================
+  // ---------- İcra değerlendirmesi, 2. sürüm: ham ses → vuruş + perde → hizalama ----------
+  // =====================================================================================
+  const ICRA = {
+    perdeAdim: 0.010, perdePencere: 0.064, fMin: 60, fMax: 1000, probMin: 0.7,
+    altEsik: 0.4,               // periyodun 1/2, 1/3, 1/4'ü bundan iyi uyuyorsa o perde de adaydır
+    vurusAdim: 0.005, vurusN: 1024, vurusEsik: 0.16, vurusAra: 0.05,
+    perdeDegisim: 1.3,          // vuruşsuz (çekme) nota sınırı için en az perde farkı (koma)
+    atla: 1.3, fazla: 1.1,      // hizalama: çalınmayan nota / fazladan nota bedeli
+    bolunme: 0.3,               // aynı perdede ikinci vuruş (yanlış vuruş tespiti olabilir)
+    zamanOlcek: 0.2, zamanTavan: 1.5, perdeOlcek: 5,
+    ritimEsik: 0.06,            // bundan büyük zaman sapması "erken/geç" sayılır (sn)
+  };
+  // Yerinde karmaşık FFT (radix-2)
+  function fft(re, im) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b;
+      if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+    }
+    for (let L = 2; L <= n; L <<= 1) {
+      const h = L >> 1, a = -2 * Math.PI / L;
+      for (let k = 0; k < h; k++) {
+        const c = Math.cos(a * k), s = Math.sin(a * k);
+        for (let i = k; i < n; i += L) {
+          const q = i + h, xr = re[q] * c - im[q] * s, xi = re[q] * s + im[q] * c;
+          re[q] = re[i] - xr; im[q] = im[i] - xi; re[i] += xr; im[i] += xi;
+        }
+      }
+    }
+  }
+  const ortanca = a => { if (!a.length) return NaN; const s = Array.from(a).sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
+  // Vuruşlar: log-spektrumdaki ani artış (spectral flux). Dönüş: [{ t, guc }]
+  function vurusBul(x, sr) {
+    const N = ICRA.vurusN, H = Math.round(ICRA.vurusAdim * sr), K = Math.floor((x.length - N) / H) + 1;
+    if (K < 5) return [];
+    const b0 = Math.max(1, Math.round(100 * N / sr)), b1 = Math.min(N / 2 - 1, Math.round(6000 * N / sr)), B = b1 - b0 + 1;
+    const w = Float64Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
+    const S = new Float32Array(K * B), re = new Float64Array(N), im = new Float64Array(N); let tepe = 1e-9;
+    for (let k = 0; k < K; k++) {
+      for (let i = 0; i < N; i++) { re[i] = x[k * H + i] * w[i]; im[i] = 0; }
+      fft(re, im);
+      for (let b = 0; b < B; b++) { const m = Math.hypot(re[b0 + b], im[b0 + b]); S[k * B + b] = m; if (m > tepe) tepe = m; }
+    }
+    const g = 1000 / tepe;                       // kayda göre ölçekleme: mikrofon kazancından bağımsız
+    for (let i = 0; i < S.length; i++) S[i] = Math.log10(1 + g * S[i]);
+    const F = new Float32Array(K), D = 3;
+    for (let k = D; k < K; k++) { let s = 0; for (let b = 0; b < B; b++) { const d = S[k * B + b] - S[(k - D) * B + b]; if (d > 0) s += d; } F[k] = s / B; }
+    const out = [];
+    for (let k = 1; k < K - 1; k++) {
+      if (F[k] < F[k - 1] || F[k] <= F[k + 1]) continue;
+      const cev = ortanca(F.subarray(Math.max(0, k - 30), Math.min(K, k + 30)));
+      const guc = F[k] - cev; if (guc < ICRA.vurusEsik) continue;
+      const t = (k * H + N * 0.75 - D * H / 2) / sr, son = out[out.length - 1];
+      if (son && t - son.t < ICRA.vurusAra) { if (guc > son.guc) { son.t = t; son.guc = guc; } continue; }
+      out.push({ t, guc });
+    }
+    return out;
+  }
+
+  // Sabit adımlı perde izi: [{ t (pencere ortası), rms, koma | null }], uyarlanır ses kapısı.
+  function perdeIzi(x, sr) {
+    const W = Math.round(ICRA.perdePencere * sr), H = Math.round(ICRA.perdeAdim * sr), iz = [];
+    for (let i = 0; i + W <= x.length; i += H) { let s = 0; for (let j = i; j < i + W; j++) s += x[j] * x[j]; iz.push({ i, t: (i + W / 2) / sr, rms: Math.sqrt(s / W), koma: null }); }
+    if (!iz.length) return iz;
+    const r = iz.map(k => k.rms).sort((a, b) => a - b), taban = r[Math.floor(r.length * 0.05)], tepe = r[r.length - 1];
+    const kapi = Math.max(1e-4, tepe * 0.01, Math.min(taban * 2, tepe * 0.1));
+    for (const k of iz) {
+      if (k.rms < kapi) continue;
+      const { freq, prob, alt } = akortYin(x.subarray(k.i, k.i + W), sr, ICRA.fMin, ICRA.fMax);
+      if (freq > 0 && prob >= ICRA.probMin) { k.koma = hzKoma(freq); k.alt = alt; }
+    }
+    return iz;
+  }
+
+  const KATLAR = [2, 3, 4].map(b => 53 * Math.log2(b));
+  // Vuruşlar + vuruşsuz perde değişimleri → notalar: [{ t0, t1, koma, adaylar, guc }]; adaylar: koma + olası katları
+  function notalaraBol(x, sr) {
+    const iz = perdeIzi(x, sr), vurus = vurusBul(x, sr), yari = ICRA.perdePencere / 2;
+    const sinir = vurus.map(v => ({ ...v }));
+    // Kararlı perde koşuları
+    const kosu = []; let c = null;
+    for (const k of iz) {
+      if (k.koma == null) { c = null; continue; }
+      if (c && Math.abs(k.koma - ortanca(c.v.slice(-7))) < ICRA.perdeDegisim) { c.v.push(k.koma); c.t1 = k.t; }
+      else { c = { t0: k.t, t1: k.t, v: [k.koma] }; kosu.push(c); }
+    }
+    const saglam = kosu.filter(k => k.v.length >= 5);
+    saglam.forEach((k, i) => {
+      const o = saglam[i - 1];
+      if (o) {        // aynı perde ya da yalnız oktav/katı belirsizliği: yeni nota değil
+        const d = Math.abs(ortanca(k.v) - ortanca(o.v));
+        if ([0, ...KATLAR].some(q => Math.abs(d - q) < ICRA.perdeDegisim)) return;
+      }
+      if (!sinir.some(s => s.t > k.t0 - 0.09 && s.t < k.t0 + 0.05)) sinir.push({ t: Math.max(0, k.t0 - (o ? 0.015 : yari)), guc: 0 });
+    });
+    sinir.sort((a, b) => a.t - b.t);
+    const out = [];
+    sinir.forEach((s, i) => {
+      const son = i + 1 < sinir.length ? sinir[i + 1].t : x.length / sr;
+      const ic = iz.filter(k => k.koma != null && k.t - yari >= s.t - 0.005 && k.t + yari <= son + 0.01);
+      const kul = ic.length >= 2 ? ic : iz.filter(k => k.koma != null && k.t >= s.t + 0.015 && k.t <= son - 0.01);
+      if (kul.length < 2) return;
+      const ilk = kul.slice(0, 40), koma = ortanca(ilk.map(k => k.koma));
+      const uygun = ilk.filter(k => Math.abs(k.koma - koma) < 1).length;
+      if (uygun < 2 || uygun < ilk.length * 0.3) return;
+      const yakin = ilk.filter(k => Math.abs(k.koma - koma) < 1);
+      const adaylar = [koma, ...KATLAR.filter((_, b) => ortanca(yakin.map(k => k.alt[b])) < ICRA.altEsik).map(q => koma + q)];
+      out.push({ t0: s.t, t1: kul[kul.length - 1].t, koma, adaylar, guc: s.guc });
+    });
+    return out;
+  }
+
+  // Bir notanın beklenen perdeye göre farkı: adaylar içinde beklenene en yakın olanı.
+  function perdeFarki(nota, beklenen) { return nota.adaylar.map(k => k - beklenen).reduce((a, b) => Math.abs(b) < Math.abs(a) ? b : a); }
+
+  // Çalınan notalar ↔ beklenen notalar: atlama, fazla nota ve bölünmeye toleranslı en ucuz eşleştirme.
+  // kay/olcek: beklenen zaman T → kay + olcek·T. Dönüş: { bedel, es: hedef → nota indeksi (-1 yok), fazla: [indeks] }
+  function hizala(cal, hedef, kay, olcek, oktavKay) {
+    const m = cal.length, n = hedef.length, G = n + 1, C = new Float64Array((m + 1) * G).fill(Infinity), Y = new Int8Array((m + 1) * G);
+    C[0] = 0;
+    for (let i = 0; i <= m; i++) for (let j = 0; j <= n; j++) {
+      const q = i * G + j; if (!i && !j) continue;
+      let b = Infinity, y = 0;
+      if (i && j) {
+        const d = perdeFarki(cal[i - 1], hedef[j - 1].koma + oktavKay), a = Math.abs(d), ok = Math.abs(komaFark(d, 0));
+        const p = Math.min(a / ICRA.perdeOlcek, a > 26.5 ? 0.6 + ok / ICRA.perdeOlcek : Infinity, 2.2);
+        const z = Math.min(ICRA.zamanTavan, Math.abs(cal[i - 1].t0 - kay - olcek * hedef[j - 1].t) / ICRA.zamanOlcek);
+        const v = C[q - G - 1] + p + z; if (v < b) { b = v; y = 1; }
+      }
+      if (j) { const v = C[q - 1] + ICRA.atla; if (v < b) { b = v; y = 2; } }
+      if (i) {
+        const ayni = i > 1 && Math.abs(cal[i - 1].koma - cal[i - 2].koma) < 1;
+        const v = C[q - G] + (ayni ? ICRA.bolunme + Math.min(0.4, cal[i - 1].guc) : ICRA.fazla); if (v < b) { b = v; y = 3; }
+      }
+      C[q] = b; Y[q] = y;
+    }
+    const es = new Array(n).fill(-1), fazla = [];
+    for (let i = m, j = n; i || j;) {
+      const y = Y[i * G + j];
+      if (y === 1) { es[--j] = --i; } else if (y === 2) j--; else { i--; if (!(i > 0 && Math.abs(cal[i].koma - cal[i - 1].koma) < 1)) fazla.push(i); }
+    }
+    return { bedel: C[m * G + n], es, fazla: fazla.reverse() };
+  }
+
+  // x: ham kayıt (Float32Array), hedef: [{ koma (duyulan perde), t (ölçü başından, sn) }].
+  // Dönüş degerlendir() ile aynı alanlar + nota başına zaman (sn, + geç), durum 'oktav', fazla, tempo, oktavKay.
+  function icraDegerlendir(x, sr, hedef) {
+    const cal = notalaraBol(x, sr), n = hedef.length;
+    let en = null;
+    if (cal.length && n) {
+      // Öğrenci ölçüye ne zaman girdi, hangi hızda çaldı: eşleşme adaylarının hepsini dene
+      const fark = ortanca(cal.map(c => c.koma)) - ortanca(hedef.map(h => h.koma)), ok0 = 53 * Math.round(fark / 53);
+      for (const oktavKay of new Set([0, ok0])) for (const olcek of [1, 0.92, 1.08, 0.85, 1.17]) {
+        const kova = new Set();
+        for (const c of cal) for (const h of hedef) {
+          const kay = c.t0 - olcek * h.t, kb = Math.round(kay / 0.03); if (kova.has(kb)) continue; kova.add(kb);
+          const s = hizala(cal, hedef, kay, olcek, oktavKay);
+          s.bedel += Math.abs(Math.log(olcek)) * 4 + (oktavKay ? 0.8 : 0);
+          if (!en || s.bedel < en.bedel) en = { ...s, kay, olcek, oktavKay };
+        }
+      }
+      // Giriş anını eşleşen notaların ortancasıyla incelt, yeniden hizala
+      const f = en.es.map((i, j) => i < 0 ? null : cal[i].t0 - en.olcek * hedef[j].t).filter(v => v != null && Math.abs(v - en.kay) < 0.2);
+      if (f.length) { en.kay = ortanca(f); Object.assign(en, hizala(cal, hedef, en.kay, en.olcek, en.oktavKay)); }
+    }
+    let yeterli = 0;
+    const notalar = hedef.map((h, j) => {
+      const i = en ? en.es[j] : -1; if (i < 0) return { durum: 'yok', sapma: null, zaman: null };
+      const ham = perdeFarki(cal[i], h.koma + en.oktavKay), sapma = komaFark(ham, 0), a = Math.abs(sapma);
+      const oktav = Math.round((ham - sapma) / 53);
+      const durum = a >= ESIK.yeter ? 'kotu' : oktav ? 'oktav' : a < ESIK.tam ? 'tam' : 'yakin';
+      if (durum === 'tam' || durum === 'yakin') yeterli++;
+      return { durum, sapma, oktav, zaman: cal[i].t0 - en.kay - en.olcek * h.t };
+    });
+    const oran = n ? yeterli / n : 0, fazla = en ? en.fazla.map(i => cal[i]) : [];
+    return { segs: cal, notalar, yeterli, oran, basarili: oran >= ESIK.basari, fazla, tempo: en ? 1 / en.olcek : null, oktavKay: en ? en.oktavKay : 0, giris: en ? en.kay : null };
+  }
+
   const Analiz = {
     yinDetect, hzKoma, CERCEVE, cerceveOlc, segmentle, komaFark, ESIK, degerlendir,
     USUL_OLCU, usulOlcuDegeri, pedagojikOlcu, olcuSinirlari,
     BOLAHENK, BAM_SECENEK, akortTelleri, centFark, AKORT, AKORT_SIRA,
     akortYin, akortCerceve, AkortIzleyici,
+    ICRA, vurusBul, perdeIzi, notalaraBol, hizala, icraDegerlendir,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Analiz;
   else kok.Analiz = Analiz;

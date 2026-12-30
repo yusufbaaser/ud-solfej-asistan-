@@ -7,39 +7,49 @@
 //   node test/olc.js --ad deneme         → rapor adı (test/sonuclar/deneme.md)
 //   SYMBTR_DIR=... node test/olc.js      → SymbTr klasörü (varsayılan C:/Users/baser/SymbTr/txt, yoksa ornekler/)
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), os = require('os');
+const { Worker, isMainThread, parentPort } = require('worker_threads');
 const Analiz = require('../analiz.js');
-const { rastgele, symbtrOku, symbtrKlasoru, wavYaz } = require('./ortak');
+const { rastgele, symbtrOku, symbtrKlasoru, wavYaz, wavOku } = require('./ortak');
 const { icraSentezle } = require('./sentez');
 const { KOSULLAR, TIPLER, senaryoUret } = require('./senaryo');
 const { mevcutYakalama } = require('./yakalama');
 
 const arg = (ad, vars) => { const i = process.argv.indexOf('--' + ad); return i > 0 ? process.argv[i + 1] : vars; };
-const N = +arg('n', 30), TOHUM = +arg('tohum', 2026), WAV = +arg('wav', 0), AD = arg('ad', 'baseline');
+const N = +arg('n', 30), TOHUM = +arg('tohum', 2026), WAV = +arg('wav', 0), AD = arg('ad', 'baseline'), YONTEM = arg('yontem', 'v2');   // v1: ilk sürüm (kare + sıralı eşleştirme), v2: icraDegerlendir
 const SR = 48000;
+// --tini kayit: teller sentetik değil, gerçek ud kaydından (önce test/ud_tini/kayit_coz.js çalıştırılır)
+if (arg('tini', 'sentetik') === 'kayit') {
+  const d = path.join(__dirname, 'cikti', 'ud_kayit');
+  const ornekler = fs.readdirSync(d).filter(f => f.endsWith('.wav')).map(f => ({ f: parseFloat(f), ...wavOku(path.join(d, f)) }));
+  for (const k of Object.values(KOSULLAR)) k.ornekler = ornekler;
+}
 
 // ---------- Veri ----------
 const klasor = symbtrKlasoru();
 const eserler = fs.readdirSync(klasor).filter(f => f.endsWith('.txt')).sort().map(f => symbtrOku(path.join(klasor, f)));
-console.log(`${eserler.length} eser (${klasor}), ${Object.keys(KOSULLAR).length} koşul × ${TIPLER.length} tip × ${N} = ${Object.keys(KOSULLAR).length * TIPLER.length * N} senaryo`);
+if (isMainThread) console.log(`${eserler.length} eser (${klasor}), ${Object.keys(KOSULLAR).length} koşul × ${TIPLER.length} tip × ${N} = ${Object.keys(KOSULLAR).length * TIPLER.length * N} senaryo`);
 
 // ---------- Bir senaryonun puanlanması ----------
 const TAM_ESIK = 0.5;      // sistemin söylediği sapma gerçeğe bu kadar yakınsa "doğru rapor"
 function puanla(sen, sonuc) {
   const n = sen.dogru.notalar, s = sonuc.notalar;
   const satirlar = n.map((g, i) => {
-    const r = s[i], uyari = r.durum === 'kotu' || r.durum === 'yok';
+    const r = s[i], uyari = r.durum === 'kotu' || r.durum === 'yok' || r.durum === 'oktav';
     const iyi = g.calindi && g.oktav === 0 && Math.abs(g.sapma) < 1;     // gerçekte doğru çalınmış nota
     let dogruRapor;
     if (!g.calindi) dogruRapor = r.durum === 'yok';
     else if (g.oktav) dogruRapor = uyari;
-    else dogruRapor = r.durum !== 'yok' && Math.abs(r.sapma - g.sapma) <= TAM_ESIK;
+    else dogruRapor = r.durum !== 'yok' && r.durum !== 'oktav' && Math.abs(r.sapma - g.sapma) <= TAM_ESIK;
     let yakalandi = null;
     if (g.tur === 'perde') yakalandi = r.durum !== 'yok' && r.durum !== 'tam' && Math.abs(r.sapma - g.sapma) <= 1;
     else if (g.tur === 'oktav') yakalandi = uyari;
     else if (g.tur === 'atlandi') yakalandi = r.durum === 'yok';
     const komaHata = g.calindi && !g.oktav && r.durum !== 'yok' ? Math.abs(r.sapma - g.sapma) : null;
-    return { tur: g.tur, iyi, uyari, yanlisAlarm: iyi && uyari, dogruRapor, yakalandi, komaHata };
+    const zamanVar = g.calindi && r.zaman != null;
+    const zamanAlarm = zamanVar ? Math.abs(r.zaman) > Analiz.ICRA.ritimEsik : null;
+    const zamanHata = zamanVar ? Math.abs(r.zaman - g.zamanSapma) : null;
+    return { zamanSapma: g.zamanSapma, zamanAlarm, zamanHata, tur: g.tur, iyi, uyari, yanlisAlarm: iyi && uyari, dogruRapor, yakalandi, komaHata };
   });
   // Atlama/fazla notadan SONRAKİ doğru notalar: kayma etkisi
   let hataIdx = n.findIndex(g => g.tur === 'atlandi');
@@ -80,29 +90,34 @@ function kareTanisi(sen, kareler, gecikme) {
 }
 
 // ---------- Çalıştır ----------
-const r = rastgele(TOHUM);
-const kayitlar = [];
-const t0 = Date.now(); let sayac = 0, wavSayac = 0;
-const toplamSen = Object.keys(KOSULLAR).length * TIPLER.length * N;
-for (const kosul of Object.keys(KOSULLAR)) {
-  for (const tip of TIPLER) {
-    for (let i = 0; i < N; i++) {
-      const sen = senaryoUret(r, eserler, kosul, tip);
-      const x = icraSentezle(sen.olaylar, sen.toplamSure, SR, KOSULLAR[kosul], sen.bpm, r);
-      const { recData, kareler, gecikme } = mevcutYakalama(x, SR, r);
-      const sonuc = Analiz.degerlendir(recData, sen.dogru.notalar.map(g => g.hedefKoma + Analiz.BOLAHENK));   // index.html analizEt ile aynı
-      const p = puanla(sen, sonuc);
-      const kt = kareTanisi(sen, kareler, gecikme);
-      kayitlar.push({ sen, p, kt });
-      if (wavSayac < WAV) {
-        const ad = `${String(++wavSayac).padStart(2, '0')}_${kosul}_${tip}_${sen.eser.replace(/\.txt$/, '').slice(0, 40)}.wav`;
-        wavYaz(path.join(__dirname, 'cikti', ad), x, SR);
-      }
-      if (++sayac % 25 === 0) process.stdout.write(`  ${sayac}/${toplamSen} (${((Date.now() - t0) / 1000).toFixed(0)} sn)\n`);
-    }
+// Her koşul × tip kümesi kendi tohumuyla ayrı bir iş parçacığında üretilir ve ölçülür: sonuç, kaç çekirdek
+// kullanıldığından ve sıradan bağımsızdır.
+function kumeOlc({ kosul, tip, no }) {
+  const r = rastgele(TOHUM * 1000 + no), out = [];
+  for (let i = 0; i < N; i++) {
+    const sen = senaryoUret(r, eserler, kosul, tip);
+    const x = icraSentezle(sen.olaylar, sen.toplamSure, SR, KOSULLAR[kosul], sen.bpm, r);
+    const { recData, kareler, gecikme } = mevcutYakalama(x, SR, r);
+    const sonuc = YONTEM === 'v1' ? Analiz.degerlendir(recData, sen.dogru.notalar.map(g => g.hedefKoma + Analiz.BOLAHENK))
+      : Analiz.icraDegerlendir(x, SR, sen.dogru.notalar.map(g => ({ koma: g.hedefKoma + Analiz.BOLAHENK, t: g.tBeklenen - sen.baslangic })));
+    out.push({ sen, p: puanla(sen, sonuc), kt: kareTanisi(sen, kareler, gecikme) });
+    const w = no * N + i + 1;
+    if (w <= WAV) wavYaz(path.join(__dirname, 'cikti', `${String(w).padStart(2, '0')}_${kosul}_${tip}_${sen.eser.replace(/\.txt$/, '').slice(0, 40)}.wav`), x, SR);
   }
+  return out;
 }
+if (!isMainThread) { parentPort.on('message', is => parentPort.postMessage({ no: is.no, out: kumeOlc(is) })); return; }
+const isler = Object.keys(KOSULLAR).flatMap(kosul => TIPLER.map(tip => ({ kosul, tip }))).map((x, no) => ({ ...x, no }));
+const t0 = Date.now();
+const parcalar = [], ISCI = Math.max(1, Math.min(isler.length, +arg('isci', Math.max(1, os.cpus().length - 2))));
+let sirada = 0;
+Promise.all(Array.from({ length: ISCI }, () => new Promise((tamam, hata) => {
+  const w = new Worker(__filename, { argv: process.argv.slice(2) });
+  const ver = () => { if (sirada < isler.length) w.postMessage(isler[sirada++]); else w.terminate().then(tamam); };
+  w.on('message', m => { parcalar[m.no] = m.out; ver(); }); w.on('error', hata); ver();
+}))).then(() => raporla(parcalar.flat()));
 
+function raporla(kayitlar) {
 // ---------- Toplama ----------
 const yuzde = (a, b) => b ? (100 * a / b).toFixed(0) + '%' : '—';
 const medyan = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
@@ -129,6 +144,9 @@ function ozet(kume) {
     kusursuzRapor: yuzde(kume.filter(k => k.p.kusursuz).length, kume.length),
     komaHataMedyan: kh.length ? medyan(kh).toFixed(2) : '—',
     komaHata05: yuzde(kh.filter(v => v <= 0.5).length, kh.length),
+    ritimYakalama: (a => yuzde(a.filter(x => x.zamanAlarm).length, a.length))(sat.filter(x => x.zamanSapma != null && Math.abs(x.zamanSapma) >= 0.08)),
+    ritimAlarm: (a => yuzde(a.filter(x => x.zamanAlarm).length, a.length))(sat.filter(x => x.zamanSapma != null && Math.abs(x.zamanSapma) < 0.04)),
+    zamanHataMedyan: (a => a.length ? (1000 * medyan(a)).toFixed(0) + ' ms' : '—')(sat.map(x => x.zamanHata).filter(v => v != null)),
     kareDogru: yuzde(kt.dogru, kt.toplam), kareOktav: yuzde(kt.oktav, kt.toplam),
     kareBos: yuzde(kt.bos, kt.toplam), kareYanlis: yuzde(kt.yanlis, kt.toplam),
   };
@@ -150,8 +168,7 @@ let md = `# Değerlendirme ölçümü: ${AD}
 
 Üretim: \`node test/olc.js${process.argv.slice(2).length ? ' ' + process.argv.slice(2).join(' ') : ''}\` · tohum ${TOHUM} · ${kayitlar.length} senaryo · ${sure} sn · ${eserler.length} SymbTr eseri
 
-Ölçülen sistem: \`analiz.js\` içindeki \`degerlendir\` (sıralı eşleştirme) ve uygulamanın bugünkü kayıt yöntemi
-(~60 Hz düzensiz kare, 2048 örnek pencere, \`cerceveOlc\` eşikleri). Sinyaller sentetiktir (test/sentez.js):
+Ölçülen sistem: ${YONTEM === 'v1' ? '\`degerlendir\` (sıralı eşleştirme) + ~60 Hz düzensiz kare yakalama' : '\`icraDegerlendir\` (ham ses, vuruş tespiti, toleranslı hizalama)'}. Sinyaller sentetiktir (test/sentez.js):
 bu ölçüm değerlendirme **mantığını** sınar; gerçek ud kayıtlarıyla doğrulanmadıkça akustik sağlamlık iddiası taşımaz.
 
 ## Koşullara göre özet
@@ -166,7 +183,9 @@ ${tablo(['Ölçüt', ...kosullar], [
   kosulSatir('Atlanan nota yakalama (doğru notada)', g => g.atlamaYakalama),
   kosulSatir('Atlama/fazla sonrası doğru notalarda alarm', g => g.kaymaSonrasiAlarm),
   kosulSatir('**Uyarı kesinliği** (kırmızıların gerçekten hatalı notada olanı)', g => g.uyariKesinligi),
-  kosulSatir('Ritim (zamanlama) hatası yakalama', () => 'ölçülmüyor'),
+  kosulSatir('Ritim hatası (≥ 80 ms) yakalama', g => YONTEM === 'v1' ? 'ölçülmüyor' : g.ritimYakalama),
+  kosulSatir('Zamanında notaya (< 40 ms) ritim uyarısı', g => YONTEM === 'v1' ? '—' : g.ritimAlarm),
+  kosulSatir('Zaman ölçüm hatası medyanı', g => g.zamanHataMedyan),
   kosulSatir('Genel karar doğru (başarılı/başarısız)', g => g.kararDogru),
   kosulSatir('Haksız "başarısız" (gerçekte başarılı)', g => g.haksizBasarisiz),
   kosulSatir('Haksız "başarılı" (gerçekte hatalı)', g => g.haksizBasarili),
@@ -207,3 +226,4 @@ fs.writeFileSync(path.join(__dirname, 'sonuclar', AD + '.md'), md);
 fs.writeFileSync(path.join(__dirname, 'sonuclar', AD + '.json'), JSON.stringify({ tohum: TOHUM, n: N, genel, tipBazli, tekrar }, null, 1));
 console.log(`\nRapor: test/sonuclar/${AD}.md (${sure} sn)`);
 console.log(md.split('## Kare')[0]);
+}

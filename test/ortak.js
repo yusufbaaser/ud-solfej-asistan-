@@ -72,5 +72,11 @@ function wavYaz(dosya, ornekler, sr) {
   fs.mkdirSync(path.dirname(dosya), { recursive: true });
   fs.writeFileSync(dosya, b);
 }
+// 16 bit tek kanal WAV (wavYaz çıktısı)
+function wavOku(dosya) {
+  const b = fs.readFileSync(dosya), x = new Float32Array((b.length - 44) / 2);
+  for (let i = 0; i < x.length; i++) x[i] = b.readInt16LE(44 + i * 2) / 32768;
+  return { x, sr: b.readUInt32LE(24) };
+}
 
-module.exports = { rastgele, symbtrOku, symbtrKlasoru, tempoUygula, hzKoma, komaHz, wavYaz };
+module.exports = { rastgele, symbtrOku, symbtrKlasoru, tempoUygula, hzKoma, komaHz, wavYaz, wavOku };
