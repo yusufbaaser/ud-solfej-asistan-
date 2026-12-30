@@ -11,12 +11,12 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#171614; --panel:#211f1c; --ink:#ece8e0; --muted:#a39d92; --line:#36332e;
+    --bg:#141210; --panel:#1f1c19; --ink:#f1ece3; --muted:#aba497; --line:#36332e;
     --accent:#e0805f; --accent-soft:#3a2720; --note:#7fb3b6; --note-active:#e0805f; --grid:#2b2925;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#171614; --panel:#211f1c; --ink:#ece8e0; --muted:#a39d92; --line:#36332e;
+  --bg:#141210; --panel:#1f1c19; --ink:#f1ece3; --muted:#aba497; --line:#36332e;
   --accent:#e0805f; --accent-soft:#3a2720; --note:#7fb3b6; --note-active:#e0805f; --grid:#2b2925;
 }
 *{box-sizing:border-box}
@@ -100,7 +100,6 @@ canvas{display:block}
 #tabStrip .edgeL,#tabStrip .edgeR{position:absolute;top:0;bottom:0;width:70px;z-index:2;pointer-events:none}
 #tabStrip .edgeL{left:0;background:linear-gradient(to right,var(--panel) 10%,transparent)}
 #tabStrip .edgeR{right:0;background:linear-gradient(to left,var(--panel) 10%,transparent)}
-#tabStrip .ruler{position:absolute;left:50%;top:0;transform:translateX(-50%);font-size:10px;color:var(--muted);background:var(--bg);padding:1px 8px;border-radius:4px;z-index:4}
 .sn{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px 2px 6px;border-right:1px dashed var(--grid);position:relative;color:var(--ink);font-size:12px;line-height:1.1;cursor:pointer}
 .sn:hover{background:var(--accent-soft)}
 .sn.sus{opacity:.35}
@@ -221,7 +220,6 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
 #eserPanel[open]>summary{margin-bottom:10px}
 .ikili{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #list{margin-top:0}
-#list div,#ttl,#fsTitle,#meta b{text-transform:capitalize}
 #list div{padding:9px 6px}
 details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
 #ttl{font-size:22px;letter-spacing:0;color:var(--ink);margin:0}
@@ -243,7 +241,37 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
 .bolum>summary{cursor:pointer;font-weight:600}
 .bolum[open]>summary{margin-bottom:10px}
 #lyrics{margin-top:0}
+.panel{border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 28px rgba(60,40,20,.06)}
+h1,#ttl{font-family:Georgia,"Times New Roman",serif;font-weight:700}
+h1{font-size:23px}
+#ttl{font-size:28px;line-height:1.2;text-transform:none}
+#meta{align-items:center;color:var(--muted);font-size:14px;gap:10px}
+#meta .tag{color:var(--accent);padding:3px 12px}
+button,label.btn,select,input[type=search]{border-radius:10px;transition:background .15s,border-color .15s}
+.seg button{border-radius:0}
+.bpmChip{border-radius:99px;font-variant-numeric:tabular-nums}
+#list{border-top:0;max-height:62vh}
+#list div{border-bottom:0;border-left:3px solid transparent;border-radius:8px;padding:9px 10px;margin-bottom:2px;font-weight:600}
+#list small{font-weight:400;font-size:12.5px}
+#neckWrap{border-radius:12px;margin-top:14px}
+#tabStrip{border-radius:12px;background:var(--bg)}
+#tabStrip .edgeL{background:linear-gradient(to right,var(--bg) 10%,transparent)}
+#tabStrip .edgeR{background:linear-gradient(to left,var(--bg) 10%,transparent)}
+.sn-note{font-size:14px;height:17px;font-weight:600}
+.sn-tel{font-weight:500;letter-spacing:0;font-size:11px}
+#neckInfo{min-height:46px}
+#micPanel{background:var(--bg);border-radius:14px;padding:16px}
+#recBtn.kayitta{background:#c0392b;border-color:#c0392b;color:#fff}
+#recResult tbody{display:flex;flex-wrap:wrap;gap:6px}
+#recResult tr{display:flex;flex-direction:column;align-items:center;min-width:84px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 10px}
+#recResult td,#recResult td:first-child{border:0;padding:0;width:auto}
+#recResult td:first-child{font-size:16px}
+#lyrics{font-size:18px}
+#lyrics span{padding:1px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:860px){
+  .panel{padding:14px}
+  #ttl{font-size:23px}
   main{padding:8px 8px 32px;gap:8px}
   #list{max-height:45vh}
   #calBar{position:static;gap:6px;padding:8px 0}
@@ -369,7 +397,6 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
     </div>
     <div id="neckWrap"><svg id="neck" viewBox="0 0 960 284" role="img" aria-label="Ud klavyesi"></svg></div>
     <div id="tabStrip" role="region" aria-label="Parmak akış şeridi">
-      <div class="ruler">şimdi</div>
       <div class="edgeL"></div>
       <div class="edgeR"></div>
       <div class="cursor"></div>
@@ -503,27 +530,54 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
   function parseName(name){
     const p = name.replace(/\.txt$/i,'').split('--');
     const pretty = s => (s||'').replace(/_/g,' ').trim();
-    return {makam:p[0]||'', form:p[1]||'', usul:p[2]||'', eser:pretty(p[3]), besteci:pretty(p[4])};
+    const o = {makam:p[0]||'', form:p[1]||'', usul:p[2]||'', eser:basHarf(pretty(p[3])), besteci:basHarf(pretty(p[4]))};
+    o.ara = (o.eser + ' ' + o.besteci).toLocaleLowerCase('tr');      // Türkçe harf kullanmadan da bulunabilsin
+    const k = name in ORNEK_ESERLER && ORNEK_KUNYE[p[3]];
+    if (k){ o.eser = k[0]; if (k[1]) o.besteci = k[1]; o.ara += ' ' + k.join(' ').toLocaleLowerCase('tr'); }
+    return o;
   }
   function addFiles(list){
     files = [...list].filter(f => /\.txt$/i.test(f.name)).map(f => ({file:f, ...parseName(f.name)}));
     files.sort((a,b)=>a.file.name.localeCompare(b.file.name));
     fillSelect($('mkSel'), 'makam', 'Tüm makamlar');
     fillSelect($('fmSel'), 'form', 'Tüm formlar');
-    $('count').textContent = files.length + ' eser yüklendi.';
+    $('count').textContent = files.length + ' eser';
     renderList();
   }
+  // Dosya adları Türkçe harf içermez; ekranda doğru yazılış gösterilir. Süzme ve ölçü hesabı ham adla sürer.
+  const TR_AD = {
+    hicaz:'Hicaz', nihavent:'Nihâvent', ussak:'Uşşak', rast:'Rast', huzzam:'Hüzzam', segah:'Segâh', huseyni:'Hüseynî', mahur:'Mâhur',
+    hicazkar:'Hicazkâr', kurdilihicazkar:'Kürdîlihicazkâr', muhayyer:'Muhayyer', saba:'Sabâ', acemasiran:'Acemaşîrân', beyati:'Beyâtî',
+    buselik:'Bûselik', karcigar:'Karcığar', hicaz_humayun:'Hicaz Hümâyun', acemkurdi:'Acemkürdî', evic:'Eviç', muhayyerkurdi:'Muhayyerkürdî',
+    tahir:'Tâhir', suzinak:'Sûzinâk', gerdaniye:'Gerdâniye', sehnaz:'Şehnaz', nikriz:'Nikriz', yegah:'Yegâh', sultaniyegah:'Sultânîyegâh',
+    neva:'Nevâ', isfahan:'İsfahan', suzidil:'Sûzidil', ferahfeza:'Ferahfezâ', kurdi:'Kürdî', bestenigar:'Bestenigâr', evcara:'Evcârâ',
+    sarki:'Şarkı', turku:'Türkü', pesrev:'Peşrev', sazsemaisi:'Saz Semâîsi', aranagme:'Aranağme', ilahi:'İlâhi', beste:'Beste',
+    yuruksemai:'Yürük Semâî', agirsemai:'Ağır Semâî', oyunhavasi:'Oyun Havası', sazeseri:'Saz Eseri', kocekce:'Köçekçe', mars:'Marş',
+    rumeliturkusu:'Rumeli Türküsü', nakis:'Nakış', etud:'Etüt', kupe:'Küpe', sofyan:'Sofyan', nimsofyan:'Nîmsofyan', duyek:'Düyek',
+    aksak:'Aksak', aksaksemai:'Aksak Semâî', curcuna:'Curcuna', agiraksak:'Ağır Aksak', semai:'Semâî', senginsemai:'Sengin Semâî',
+    turkaksagi:'Türk Aksağı', devrihindi:'Devr-i Hindî', musemmen:'Müsemmen', devrikebir:'Devr-i Kebîr', evfer:'Evfer', agirduyek:'Ağır Düyek',
+    ciftesofyan:'Çifte Sofyan', raksaksagi:'Raks Aksağı',
+  };
+  const ORNEK_KUNYE = {            // gömülü örneklerin eser ve besteci adları (README'deki liste)
+    dere_geliyor:['Dere Geliyor Dere'], sigaramin_dumani:['Sigaramın Dumanı'], pencereden_kus:['Pencereden Kuş Uçtu'],
+    asik_oldur:['Âşık Oldur Kim Kılar','Hacı Ârif Bey'], saclarina_baglanali:['Saçlarına Bağlanalı Ey Peri','Rahmi Bey'],
+    nicin_nalendesin:['Niçin Nâlendesin Öyle','Nikoğos Ağa'], kimseler_gelmez:['Kimseler Gelmez','Şevki Bey'],
+    olmaz_ilac:['Olmaz İlaç Sîne-i Sad-pâreme','Hacı Ârif Bey'], muntazir_tesrifine:['Muntazır Teşrîfine Hâzır Kayık','Hacı Ârif Bey'],
+    cecen_kizi:['Çeçen Kızı','Tanburî Cemil Bey'],
+  };
+  const basHarf = t => t.replace(/_/g, ' ').replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toLocaleUpperCase('tr'));
+  const trAd = ham => TR_AD[ham] || basHarf(ham || '');
   function fillSelect(sel, key, label){
     const c = {}; files.forEach(f => c[f[key]] = (c[f[key]]||0) + 1);
     sel.innerHTML = `<option value="">${label}</option>` +
-      Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<option value="${k}">${k} (${v})</option>`).join('');
+      Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<option value="${k}">${trAd(k)} (${v})</option>`).join('');
   }
   function renderList(){
     const mk = $('mkSel').value, fm = $('fmSel').value, q = $('q').value.toLocaleLowerCase('tr');
     const res = files.filter(f => (!mk||f.makam===mk) && (!fm||f.form===fm) &&
-      (!q || (f.eser+' '+f.besteci).toLocaleLowerCase('tr').includes(q)));
+      (!q || f.ara.includes(q)));
     const shown = res.slice(0, 300);
-    $('list').innerHTML = shown.map((f,i)=>`<div data-i="${files.indexOf(f)}" class="${f===current?'sel':''}">${f.eser||'(adsız)'}<small>${f.makam} · ${f.form} · ${f.usul} · ${f.besteci||'Anonim'}</small></div>`).join('')
+    $('list').innerHTML = shown.map((f,i)=>`<div data-i="${files.indexOf(f)}" class="${f===current?'sel':''}">${f.eser||'(adsız)'}<small>${trAd(f.makam)} · ${trAd(f.form)} · ${f.besteci||'Anonim'}</small></div>`).join('')
       + (res.length>300 ? `<p class="muted" style="font-size:13px">+${res.length-300} eser daha, filtreyi daralt.</p>` : '');
   }
   $('dirIn').onchange = e => addFiles(e.target.files);
@@ -581,25 +635,27 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
       const k53 = +c[C.k53], kAE = +c[C.kAE];
       const pay = +c[C.pay] || 0, payda = +c[C.payda] || 1;
       const rest = !(k53 > 0);
-      notes.push({t, dur:ms/1000, durMs:ms/1000, rest, k53, kAE, pay, payda, name:trName(c[C.nAE]||c[C.n53]), soz:(c[C.soz]||'').trim()});
+      notes.push({t, dur:ms/1000, durMs:ms/1000, rest, k53, kAE, pay, payda, name:trName(c[C.nAE]||c[C.n53]), soz:(c[C.soz]||'').trim(), sozSon:/\s$/.test(c[C.soz]||'')});
       t += ms/1000;
     }
     uygulaTempo();   // süreleri seçili BPM'e göre ayarla (çalma/solfej/öğretim temposu)
-    const toplamSure = notes.length ? notes.at(-1).t + notes.at(-1).dur : 0;
     $('emptyMsg').hidden = true;
     ['pieceView','calBar','notaBolum','perdeBolum'].forEach(id => $(id).hidden = false);
     $('ttl').textContent = f.eser || f.file.name;
     pickedSeq = selectFingers(notes);  // parmak/tel/pozisyon planı
-    $('meta').innerHTML = [['Makam',f.makam],['Form',f.form],['Usul',f.usul],['Besteci',f.besteci||'Anonim'],['Süre',fmtTime(toplamSure)],['Nota',notes.filter(n=>!n.rest).length]]
-      .map(([a,b])=>`<span class="tag">${a}: <b>${b}</b></span>`).join('');
     computeMeasures();  // ölçü sınırları (Öğren modunda 3× için)
     olcuSec(0); $('recResult').hidden = true;
     drawRoll(-1); renderScale(); renderLyrics();
     renderStrip();  // karaoke parmak şeridi
     setNow(null);
     $('fsTitle').textContent = f.eser || f.file.name;
+    kunyeYaz();
     syncFsTempo();  // usul + ölçü + hız bilgisini topluca yaz
     updateFsTime();
+  }
+  function kunyeYaz(){
+    const f = current, sure = notes.length ? notes.at(-1).t + notes.at(-1).dur : 0;
+    $('meta').innerHTML = `<b class="tag">${escapeHtml(trAd(f.makam))}</b><span>${[trAd(f.form), `${trAd(f.usul)} (${usulGosterim(f.usul)})`, f.besteci || 'Anonim', fmtTime(sure)].map(escapeHtml).join(' · ')}</span>`;
   }
   // Notaların süre ve başlangıç zamanlarını seçili BPM'e göre hesaplar (pay/payda → saniye).
   // Böylece BPM ayrı bir "alet" değil, parçanın/solfejin çalma temposudur.
@@ -611,7 +667,8 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
     }
   }
   const TR = {C:'Do',D:'Re',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Si'};
-  function trName(s){ return s.replace(/^([A-G])/, m => TR[m]); }
+  // SymbTr "C5#4" → "Do♯⁴": üst simge arızanın koma değeri. Oktav sayısı ekranda gösterilmez.
+  function trName(s){ return s.replace(/^([A-G])\d?(?:([#b])(\d))?.*$/, (m, h, a, k) => TR[h] + (a ? (a === '#' ? '♯' : '♭') + '⁰¹²³⁴⁵⁶⁷⁸⁹'[k] : '')); }
   const fmtTime = s => Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
 
   // ---------- görselleştirme ----------
@@ -668,7 +725,7 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
   };
 
   function renderLyrics(){
-    $('lyrics').innerHTML = notes.map((n,i)=> n.soz && n.soz !== '.' ? `<span data-i="${i}">${escapeHtml(n.soz)}</span> ` : '').join('')
+    $('lyrics').innerHTML = notes.map((n,i)=> n.soz && n.soz !== '.' ? `<span data-i="${i}">${escapeHtml(n.soz.replace(/_+$/, ''))}</span>${n.sozSon ? ' ' : ''}` : '').join('')
       || '<span class="muted">Bu eserde güfte yok.</span>';
   }
   const escapeHtml = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -689,7 +746,7 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
     : komaOf(n);
   function strings(){
     const bam = +$('bamSel').value;
-    return STRINGS.map(s => s.name === 'Bam' ? {...s, k:bam, note: bam === 238 ? 'Fa#3' : 'Mi3'} : s);
+    return STRINGS.map(s => s.name === 'Bam' ? {...s, k:bam, note: bam === 238 ? 'Fa♯' : 'Mi'} : {...s, note: s.note.replace(/\d$/, '')});
   }
   // Notayı, eşiğe en yakın (en küçük koma farkıyla) çalınabildiği tele yerleştirir.
   // (Context-free; yalnızca tek nota için — algoritma seçimi aşağıdadır.)
@@ -808,7 +865,6 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
 
   // ---------- Karaoke parmak şeridi ----------
   const STRIP_W = 64; // bir nota kutusunun genişliği px
-  const TEL_ABBR = {'Gerdâniye':'G','Nevâ':'N','Dügâh':'D','Hüseynîaşîrân':'H','Kaba Bûselik':'K','Bam':'B'};
   function renderStrip(){
     const strip = $('tabStrip'), inner = $('tabStripInner');
     if (!notes.length){ strip.classList.remove('on'); inner.innerHTML = ''; return; }
@@ -831,7 +887,7 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
         html += `<div class="sn${obCls}" data-i="${i}" title="${n.name} — ulaşılamaz">${obTag}<div class="sn-note">${n.name.slice(0,4)}</div><div class="sn-fg">?</div><div class="sn-tel">—</div></div>`;
         return;
       }
-      const tel = TEL_ABBR[p.s.name] || p.s.name[0];
+      const tel = p.s.note + ' teli';
       const fg = `<div class="sn-fg f${p.finger}">${p.finger === 0 ? '○' : p.finger}</div>`;
       const nameShort = n.name.length > 5 ? n.name.slice(0,4) + '.' : n.name;
       const telChange = (prevSi !== -1 && p.si !== prevSi) ? ' telChange' : '';
@@ -874,7 +930,7 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
     ussak:{ad:'Uşşak', karar:'Dügâh', up:['dugah','segah','cargah','neva','huseyni','acem','gerdaniye','muhayyer'],
            down:['muhayyer','gerdaniye','acem','huseyni','neva','cargah','segah','dugah']},
   };
-  const perdeNote = key => { const [k, name, perde] = P[key]; return {k53:k, kAE:k, name, perde, rest:false}; };
+  const perdeNote = key => { const [k, name, perde] = P[key]; return {k53:k, kAE:k, name: name.replace(/\d$/, '').replace('#', '♯'), perde, rest:false}; };
   let dizi = null, diziActive = -1, diziTimers = [];
   const diziNotes = () => dizi ? [...new Set([...dizi.up, ...dizi.down])].map(perdeNote).sort((a,b)=>a.k53-b.k53) : [];
   let neck3d = true;
@@ -925,7 +981,7 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
     const tr_x = NECK_END_X, tr_y = TOP_NECK - 12;
     const br_x = NECK_END_X, br_y = BOT_NECK + 12;
     const bl_x = NUT_X, bl_y = BOT_NUT + 12;
-    let h = `<svg id="neck" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Ud klavyesi 3D görünüm">`;
+    let h = `<svg id="neck" viewBox="0 -14 ${VW} ${VH + 16}" role="img" aria-label="Ud klavyesi 3D görünüm">`;
 
     // Klavye tahtası (trapez) — ahşap rengi
     h += `<defs>
@@ -1005,7 +1061,7 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
       L ${NUT_X - 2} ${headY2} Z"
       fill="${dark ? '#1a0f05' : '#3a2410'}" stroke="${woodStroke}" stroke-width="1" opacity="0.85"/>`;
     // Sadece 2 adet küçük burgu izi (üst-alt, minimal işaret)
-    const bx = HEAD_X + 32;
+    const bx = HEAD_X + 9;
     h += `<circle cx="${bx}" cy="${headY1 + 12}" r="2.5" fill="${dark ? '#8b6235' : '#8b6235'}" opacity="0.8"/>`;
     h += `<circle cx="${bx}" cy="${headY2 - 12}" r="2.5" fill="${dark ? '#8b6235' : '#8b6235'}" opacity="0.8"/>`;
 
@@ -1032,20 +1088,19 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
 
     // Teller — eşikten (NUT_X) köprüye (gövde içinde) uzanır
     const BRIDGE_X = rosetX + 40;
-    const TEL_KISA = {'Gerdâniye':'Grd','Nevâ':'Nvâ','Dügâh':'Dg','Hüseynîaşîrân':'Hs','Kaba Bûselik':'Kb','Bam':'Bam'};
     order.forEach((s, si) => {
       const x1 = NUT_X, y1 = strY(si, x1);
       const xEnd = strY(si, NECK_END_X);
-      const isThick = si >= nStr - 2;
-      const strColor = dark ? '#d4b896' : '#5a4a30';
+      const kalin = 1.2 + ss.indexOf(s) * 0.35;      // tizden bama kalınlaşır
+      const strColor = dark ? '#d4b896' : '#e6cfa6', govdeTel = dark ? strColor : '#5a4a30';
       // Klavye üstü (perspektif) + gövde üstü (düz, biraz solgun)
       h += `<line x1="${x1}" y1="${y1}" x2="${NECK_END_X}" y2="${xEnd}"
-        stroke="${strColor}" stroke-width="${isThick ? 2.5 : 1.3}" stroke-linecap="round"/>`;
+        stroke="${strColor}" stroke-width="${kalin}" stroke-linecap="round"/>`;
       h += `<line x1="${NECK_END_X}" y1="${xEnd}" x2="${BRIDGE_X}" y2="${xEnd}"
-        stroke="${strColor}" stroke-width="${isThick ? 2.3 : 1.2}" stroke-linecap="round" opacity="0.85"/>`;
+        stroke="${govdeTel}" stroke-width="${kalin}" stroke-linecap="round" opacity="0.85"/>`;
       // Tel kısa adı — kafa üzerinde beyaz/krem ile
-      const kisa = TEL_KISA[s.name] || s.name.slice(0,2);
-      h += `<text x="${HEAD_X + 48}" y="${y1 + 3}" font-size="10" text-anchor="middle" fill="${dark ? '#d8c89a' : '#f0e2c0'}" font-weight="700">${kisa}</text>`;
+      const kisa = s.note;   // udçuların saydığı gibi: Sol, Re, La, Mi, Si, bam
+      h += `<text x="${NUT_X - 8}" y="${y1 + 4}" font-size="13" text-anchor="end" fill="${dark ? '#d8c89a' : '#f0e2c0'}" font-weight="700">${kisa}</text>`;
     });
     // Köprü (bridge) — gövdede küçük bir çizgi
     h += `<line x1="${BRIDGE_X}" y1="${strY(0, NECK_END_X) - 4}" x2="${BRIDGE_X}" y2="${strY(nStr-1, NECK_END_X) + 4}"
@@ -1120,7 +1175,7 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
       h += `<circle cx="${x}" cy="${y}" r="24" fill="${fc}" fill-opacity="0.15"/>
         <circle cx="${x}" cy="${y}" r="18" fill="${fc}" fill-opacity="0.35"/>
         <circle cx="${x}" cy="${y}" r="15" fill="${fc}" stroke="#fff" stroke-width="2.5"/>
-        <text x="${x}" y="${y - 24}" font-size="14" font-weight="800" text-anchor="middle" fill="var(--ink)">${cur.name}</text>
+        <text x="${x}" y="${y - 24}" font-size="17" font-weight="800" text-anchor="middle" fill="#fff" stroke="#1a0f05" stroke-width="4" paint-order="stroke">${cur.name}</text>
         <text x="${x}" y="${y + 5}" font-size="15" text-anchor="middle" font-weight="800" fill="#fff">${pc.finger !== undefined ? (pc.finger === 0 ? '○' : pc.finger) : ''}</text>`;
     }
 
@@ -1140,7 +1195,7 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
     if (!pc){ $('neckInfo').innerHTML = `<b>${cur.name}</b> udun bu akordunda tellerin aralığı dışında.`; return; }
     const where = kolonText(pc.d) + ($('showCm').checked && pc.d > 0 ? ` (eşikten ${fmtCm(pc.cm)} cm)` : '');
     const fTxt = (pc.finger !== undefined)
-      ? ` ${fingerBadge(pc.finger)} <span class="muted">${FINGER_NAMES[pc.finger]} parmak</span>` : '';
+      ? ` ${fingerBadge(pc.finger)}${pc.finger ? ` <span class="muted">${FINGER_NAMES[pc.finger]} parmak</span>` : ''}` : '';
     let txt = `<b>${cur.name}</b> → ${pc.s.name} (${pc.s.note}) teli, ${where}${fTxt}`;
     if (pn){
       const fNx = (pn.finger !== undefined) ? ` ${fingerBadge(pn.finger)}` : '';
@@ -1212,7 +1267,7 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
     if (!pc){ $('neckInfo').innerHTML = `<b>${cur.name}</b> udun bu akordunda tellerin aralığı dışında.`; return; }
     const where = kolonText(pc.d) + ($('showCm').checked && pc.d > 0 ? ` (eşikten ${fmtCm(pc.cm)} cm)` : '');
     const fTxt = (pc.finger !== undefined)
-      ? ` ${fingerBadge(pc.finger)} <span class="muted">${FINGER_NAMES[pc.finger]} parmak</span>` : '';
+      ? ` ${fingerBadge(pc.finger)}${pc.finger ? ` <span class="muted">${FINGER_NAMES[pc.finger]} parmak</span>` : ''}` : '';
     let txt = `<b>${cur.name}</b> → ${pc.s.name} (${pc.s.note}) teli, ${where}${fTxt}`;
     if (pn){
       const fNx = (pn.finger !== undefined) ? ` ${fingerBadge(pn.finger)}` : '';
@@ -1642,7 +1697,7 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
     if (micRAF) cancelAnimationFrame(micRAF);
     if (micStream) micStream.getTracks().forEach(t => t.stop());
     if (micSource) try{ micSource.disconnect(); }catch(e){}
-    micStream = null;
+    micStream = null; $('micView').hidden = true;
     $('micBtn').textContent = '🎤 Mikrofonla perde';
     $('micStatus').textContent = 'Çaldığın ya da söylediğin sesin perdesini canlı gösterir.';
   }
@@ -1888,7 +1943,7 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
       uygulaTempo(); computeMeasures();
       if ($('tabStrip').classList.contains('on')) renderStrip();
       drawRoll(lastActive >= 0 ? lastActive : -1);
-      syncFsTempo();
+      syncFsTempo(); kunyeYaz(); seritYenile();
       if (wasPlaying) play(idx, son);
     }
   };
@@ -1915,21 +1970,23 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
   // ---------- Kayıt + değerlendirme ----------
   // Öğrenci aktif ölçüyü seçili tempoda çalar; mikrofon perde dizisini kaydeder, sonra nota
   // segmentlerine bölünüp beklenen ölçü notalarıyla karşılaştırılır (perde + ritim/sayı).
-  let recording = false, recData = [], recStart = 0;
+  let micKayitIcin = false, recording = false, recData = [], recStart = 0;
   async function recBasla(){
     if (akort.acik) akortKapat();
     stop();                               // çalan eser mikrofona karışmasın
+    micKayitIcin = !micAcik;             // kayıt için açıldıysa bitince kapansın
     if (!micAcik) await micBasla();
     if (!micAcik) return;                 // mikrofon izni yoksa
     recData = []; recording = true; recStart = ctx.currentTime;
-    $('recBtn').textContent = '⏹ Durdur ve değerlendir';
+    $('recBtn').textContent = '⏹ Durdur ve değerlendir'; $('recBtn').classList.add('kayitta');
     $('recStatus').textContent = 'Kaydediliyor… metronoma uyarak çal.';
     $('recResult').hidden = true;
     metStart();                           // seçili BPM'de tempo referansı
   }
   function recBitir(){
     recording = false; metStop();
-    $('recBtn').textContent = '🔴 Kaydet ve değerlendir';
+    $('recBtn').textContent = '🔴 Kaydet ve değerlendir'; $('recBtn').classList.remove('kayitta');
+    if (micKayitIcin && micAcik) micDur();
     $('recStatus').textContent = 'Değerlendiriliyor…';
     analizEt();
   }
@@ -2252,7 +2309,7 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
   function enterFs(){
     document.body.classList.add('fs');
     $('fsTitle').textContent = current ? (current.eser || current.file.name) : '—';
-    $('fsSub').textContent = current ? `${current.makam} · hız %${$('tempo').value}` : '—';
+    $('fsSub').textContent = current ? trAd(current.makam) : '—';
     syncFsTempo();
     updateFsTime();
     setTimeout(seritYenile, 50);
@@ -2272,9 +2329,9 @@ details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
     $('fsTempo').value = $('tempo').value;
     $('fsTempoV').textContent = '%' + $('tempo').value;
     if (current){
-      const uu = current.usul || '—';
+      const uu = trAd(current.usul) || '—';
       const ug = usulGosterim(current.usul);
-      $('fsSub').textContent = `${current.makam} · ${uu} (${ug}) · ${olcuToplam()} ölçü · ${siraBpm} BPM`;
+      $('fsSub').textContent = `${trAd(current.makam)} · ${uu} (${ug}) · ${olcuToplam()} ölçü · ${siraBpm} BPM`;
     }
   }
   function updateFsTime(){
