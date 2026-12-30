@@ -104,6 +104,32 @@ bu yüzden oktav hatası üretmez; gerçek udda bu farklı olabilir.
 Koşul parametreleri (`KOSULLAR`) bir tahmindir: `ideal` zorluksuz, `gercekci` sessiz bir oda ve iyi bir
 mikrofon, `zor` dizüstü mikrofonu, yankılı oda, gürültü ve belirgin metronom sızıntısıdır.
 
+## Değerlendirme v2 (2026-12-30, `icraDegerlendir`)
+
+Ham ses → vuruş tespiti (log-spektrum artışı, 5 ms adım) + perde izi (10 ms adım, kayda göre uyarlanan ses kapısı)
+→ notalar → atlama, fazla nota ve bölünmeye toleranslı hizalama (giriş anı ve tempo birlikte aranır) → perde ve zaman
+sapması. Önceki tel hâlâ tınlarken görülen alt oktav belirsizliği nota düzeyinde, beklenen perdeyle çözülür.
+Aynı ses kümesinde eski (v1) ve yeni yöntem:
+
+| Küme | gerçekçi: yanlış alarm | doğru rapor | uyarı kesinliği | zor: yanlış alarm | doğru rapor | uyarı kesinliği |
+|---|---|---|---|---|---|---|
+| v1, sentetik tel | 39% | 59% | 15% | 69% | 30% | 11% |
+| **v2, sentetik tel** | 0% | 100% | 97% | 1% | 99% | 89% |
+| v2, sentetik tel, görülmemiş tohum 777 | 1% | 99% | 92% | 1% | 98% | 85% |
+| v1, gerçek ud kaydı | 42% | 54% | 15% | 61% | 35% | 12% |
+| **v2, gerçek ud kaydı** | 2% | 92% | 80% | 5% | 87% | 61% |
+| v2, gerçek ud kaydı, tohum 777 | 2% | 93% | 79% | 7% | 86% | 54% |
+
+"Gerçek ud kaydı": notalar index.html'deki CC0 ud kayıtlarından (`ud_tini/kayit_coz.js`, sonra `olc.js --tini kayit`);
+icra, oda ve gürültü yine benzetimdir. **Gerçek bir öğrencinin mikrofon kaydıyla henüz doğrulanmadı.**
+Eşikler tohum 2026 ile ayarlandı; 777 yalnız kontrol içindir (oktav düzeltmesi yapılırken 777'ye bakılmadı).
+
+Bilinen sınırlar: fazla notaların bir kısmı bilerek kaçırılır (olmayan fazla nota uyarısı daha zararlı);
+"başarılı" kararı hâlâ notaların %80'i kuralıdır, tek hatalı ölçü de geçebilir.
+
+Düzenek artık koşul × tip kümelerini paralel ölçer (`--isci`), `--yontem v1|v2` seçilir. Küme üretimi değiştiği için
+`baseline.md` ile birebir karşılaştırılmaz; karşılaştırma için `v1_*` raporları kullanılır.
+
 ## Baseline bulguları (`sonuclar/baseline.md`)
 
 Ölçülen sistem: sıralı eşleştirmeli ilk sürüm. İlk ölçüm 2026-12-23; 2026-12-24'te yeniden ölçüldü, çünkü
@@ -132,7 +158,7 @@ iki ölçüm birebir karşılaştırılamaz ama bulgular aynı. Aşağıdaki say
 6. **Ritim ölçülmüyor.** Zamanlama hataları raporlanamıyor; ayrıca kaydın bir zaman referansı yok.
    Öğrencinin ölçüye ne zaman girdiği tanımsız.
 
-## Sıradaki adımlar (her biri bu düzenekle ölçülerek)
+## Adımlar (1–4 v2 ile yapıldı; 5 sırada)
 
 1. Ham ses kaydı ve sabit adımlı özellik çıkarma (perde, güvenilirlik, enerji); mutlak eşik yerine
    kayda göre uyarlanan eşik.
