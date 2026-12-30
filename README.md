@@ -59,10 +59,10 @@ Uygulamanın tamamı tek bir `index.html` dosyasındadır (HTML + CSS + JavaScri
 ## Kullanım
 
 1. Uygulamayı tarayıcıda açın (canlı demo bağlantısı ya da `index.html`).
-2. Sol panelde **Örnek eserler** ile gömülü eserleri açın ya da kendi SymbTr `.txt` dosyalarınızı yükleyin.
+2. Açılışta bir örnek eser hazır gelir; listeden başka bir eser seçin ya da **Kendi eserlerini yükle** ile SymbTr `.txt` dosyalarınızı açın.
 3. Udunuzu **🎻 Akort** ile akort edin (mikrofon izni gerekir).
-4. Çalma, BPM ve solfej seçeneklerini deneyin; **📚 Öğren** ile ölçü ölçü çalışın.
-5. Mikrofonla değerlendirme için bir ölçü seçin, tempoyu belirleyin ve **🔴 Kaydet ve değerlendir** ile çalın.
+4. **▶ Çal** (ya da boşluk tuşu) ile dinleyin, tempo ve solfeji ayarlayın; **📚 Öğren** ile ölçü ölçü çalışın.
+5. **Şimdi sen çal** bölümünde ölçüyü seçip dinleyin, sonra **🔴 Kaydet ve değerlendir** ile çalın.
 
 > **Not:** Mikrofon, tarayıcı güvenlik kuralları gereği yalnızca `https://` üzerinden (ya da `localhost`) çalışır. `index.html` doğrudan dosya olarak açıldığında çalma ve solfej çalışır, mikrofon özellikleri çalışmaz.
 

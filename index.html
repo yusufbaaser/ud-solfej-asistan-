@@ -21,9 +21,13 @@
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{padding:20px 16px 8px;max-width:1200px;margin:0 auto}
-h1{font-size:22px;margin:0 0 4px}
-header p{margin:0;color:var(--muted)}
+[hidden]{display:none!important}
+:root{color-scheme:light dark}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+header{padding:12px 16px 4px;max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:20px;margin:0 auto 0 0}
+button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible,label.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 main{max-width:1200px;margin:0 auto;padding:8px 16px 40px;display:grid;grid-template-columns:320px 1fr;gap:16px}
 @media (max-width:860px){main{grid-template-columns:1fr}}
 main>section{min-width:0}
@@ -81,7 +85,6 @@ canvas{display:block}
 #udModal .bar p{margin:0;font-size:12px;color:var(--muted)}
 #udModal .close{border:0;background:transparent;font-size:22px;cursor:pointer;color:var(--ink);padding:2px 10px}
 #udModal iframe{flex:1;width:100%;border:0}
-#udBtn{margin-left:auto}
 /* Parmak etiketi */
 .fg{display:inline-block;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:#2563c9;color:#fff;font-size:11px;font-weight:700;margin:0 2px;vertical-align:1px}
 .fg.f0{background:var(--muted)}
@@ -97,7 +100,7 @@ canvas{display:block}
 #tabStrip .edgeL,#tabStrip .edgeR{position:absolute;top:0;bottom:0;width:70px;z-index:2;pointer-events:none}
 #tabStrip .edgeL{left:0;background:linear-gradient(to right,var(--panel) 10%,transparent)}
 #tabStrip .edgeR{right:0;background:linear-gradient(to left,var(--panel) 10%,transparent)}
-#tabStrip .ruler{position:absolute;left:50%;top:-8px;transform:translateX(-50%);font-size:10px;color:var(--muted);background:var(--bg);padding:1px 8px;border-radius:4px;z-index:4}
+#tabStrip .ruler{position:absolute;left:50%;top:0;transform:translateX(-50%);font-size:10px;color:var(--muted);background:var(--bg);padding:1px 8px;border-radius:4px;z-index:4}
 .sn{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px 2px 6px;border-right:1px dashed var(--grid);position:relative;color:var(--ink);font-size:12px;line-height:1.1;cursor:pointer}
 .sn:hover{background:var(--accent-soft)}
 .sn.sus{opacity:.35}
@@ -174,7 +177,6 @@ canvas{display:block}
 .sn.olcuBasi{border-left:3px solid var(--accent)}
 .sn-olcuNo{position:absolute;top:-1px;left:2px;font-size:9px;font-weight:800;color:#fff;background:var(--accent);border-radius:0 0 5px 0;padding:0 4px;line-height:13px;letter-spacing:.3px;pointer-events:none}
 /* --- Tam ekran çalışma modu --- */
-#fsBtn{margin-left:auto;background:var(--accent);color:#fff;border-color:var(--accent)}
 #fsBar{display:none;position:fixed;top:0;left:0;right:0;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;z-index:100;align-items:center;gap:16px}
 #fsBar .ttl{font-weight:600;font-size:15px}
 #fsBar .nowNote{font-size:28px;font-weight:800;color:var(--accent);min-width:80px;text-align:center}
@@ -212,18 +214,57 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
 #bigSolfej .big{font-size:48px;font-weight:800;color:var(--accent);line-height:1;margin-bottom:6px}
 #bigSolfej .sub{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:10px}
 #bigSolfej .big-fg{display:inline-block;width:32px;height:32px;line-height:32px;border-radius:50%;color:#fff;font-size:17px;font-weight:800;text-align:center;vertical-align:-6px}
+/* --- Ana ekran düzeni --- */
+#eserler{align-self:start}
+#eserPanel>summary{cursor:pointer}
+#eserPanel>summary h2{display:inline}
+#eserPanel[open]>summary{margin-bottom:10px}
+.ikili{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#list{margin-top:0}
+#list div,#ttl,#fsTitle,#meta b{text-transform:capitalize}
+#list div{padding:9px 6px}
+details.alt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
+#ttl{font-size:22px;letter-spacing:0;color:var(--ink);margin:0}
+.meta{margin:6px 0 8px}
+#calBar{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--panel);padding:10px 0;border-bottom:1px solid var(--line)}
+#calBar button.primary{min-width:122px;justify-content:center;font-weight:700;font-size:16px;padding:10px 16px}
+#calBar>button{min-height:44px}
+#ogrenBtn{background:#2563c9;border-color:#2563c9;color:#fff}
+.ayar{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.ayar select{width:auto;margin:0}
+.bpmChip{padding:7px 10px}
+#micPanel{scroll-margin-top:120px}
+#micPanel h2{margin-bottom:8px}
+#recStatus{font-size:13px;margin:8px 0}
+#recResult{margin:0 0 12px}
+#olcuNo{padding:0 10px;min-width:104px;text-align:center;font-weight:700}
+#olcuSec button+span{border-right:1px solid var(--line);border-left:1px solid var(--line);line-height:36px}
+.bolum{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.bolum>summary{cursor:pointer;font-weight:600}
+.bolum[open]>summary{margin-bottom:10px}
+#lyrics{margin-top:0}
+@media (max-width:860px){
+  main{padding:8px 8px 32px;gap:8px}
+  #list{max-height:45vh}
+  #calBar{position:static;gap:6px;padding:8px 0}
+  .bpmChip{padding:7px 8px}
+  #fsBar{flex-wrap:wrap;gap:4px 10px;padding:8px}
+  #fsBar>div:nth-child(2){flex:0 1 auto!important;margin-left:auto}
+  #fsBar .ctrl,#stepCtl{flex-wrap:wrap;gap:6px;margin-left:0}
+  #fsTime{display:none}
+  body.fs #player{padding:190px 8px 8px}
+  body.fs #neckWrap{overflow-x:auto}
+  #calBar>button{padding:8px 10px}
+  #calBar button.primary{min-width:104px}
+  #now{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 </head>
 <body>
 <header>
-  <div style="display:flex;align-items:flex-start;gap:12px">
-    <div style="flex:1">
-      <h1>Ud ve Solfej Asistanı <span class="muted" style="font-weight:400;font-size:15px">— prototip</span></h1>
-      <p>SymbTr eserlerini 53 komalık perdelerle çalar ve her notanın udda nerede basıldığını gösterir. Aynı eseri Batı (12 ses) ayarıyla çalıp farkı duyabilirsin.</p>
-    </div>
-    <button id="akortBtn" style="margin-top:4px" title="Udunu akort et: tellere özel akort aleti (otomatik / elle, referans sesi)">🎻 Akort</button>
-    <button id="udBtn" style="margin-top:4px">🪕 3D Ud'u Tanı</button>
-  </div>
+  <h1>Ud ve Solfej Asistanı</h1>
+  <button id="akortBtn" title="Udunu akort et: tellere özel akort aleti (otomatik / elle, referans sesi)">🎻 Akort</button>
+  <button id="udBtn">🪕 3D Ud</button>
 </header>
 <div id="fsBar">
   <div>
@@ -238,13 +279,13 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     <button class="primary" id="fsPlayBtn">▶ Çal</button>
     <button id="fsStopBtn" disabled>■</button>
     <div id="stepCtl">
-      <button id="stepPrev" title="Önceki nota (←)">◀</button>
-      <button id="stepRepeat" title="Tekrar çal (R)">⟳</button>
-      <button id="step3x" title="Bu ölçüyü 3 defa + sonraki ölçünün başını çal (3)">3×</button>
-      <button id="stepNext" title="Sonraki nota (→)">▶</button>
+      <button id="stepPrev" title="Önceki nota (←)">◀ Önceki</button>
+      <button id="stepRepeat" title="Tekrar çal (R)">⟳ Tekrar</button>
+      <button id="step3x" title="Bu ölçüyü 3 defa + sonraki ölçünün başını çal (3)">3× Ölçü</button>
+      <button id="stepNext" title="Sonraki nota (→)">Sonraki ▶</button>
       <span class="count" id="stepCount">— / —</span>
     </div>
-    <button id="learnBtn" title="Öğren modu — adım adım ilerle">📚 Öğren</button>
+    <button id="learnBtn" title="Adım adım öğrenme ile kesintisiz çalma arasında geçiş">📚 Öğren</button>
     <label class="muted" style="font-size:12px;display:none">Hız <input id="fsTempo" type="range" min="40" max="160" value="100" style="width:110px;vertical-align:middle"> <span id="fsTempoV">%100</span></label>
     <span id="fsTime" style="font-size:12px;color:var(--muted);min-width:70px;text-align:right">0:00 / 0:00</span>
     <button id="fsExit" title="Tam ekrandan çık (Esc)">×</button>
@@ -284,38 +325,44 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   </div>
 </div>
 <main>
-  <section class="panel">
-    <h2>Eserler</h2>
-    <div class="row" style="margin-bottom:10px">
-      <label class="btn">Klasör seç<input id="dirIn" type="file" webkitdirectory multiple></label>
-      <label class="btn">Dosya seç<input id="fileIn" type="file" accept=".txt" multiple></label>
-      <button id="ornekBtn" type="button" title="Uygulamayla gelen 10 örnek eseri yükler: kolaydan zora 3 türkü, 6 şarkı, 1 oyun havası (Hüseynî, Uşşak, Hicaz, Rast, Nihâvent, Hüzzam, Segâh, Kürdîlihicazkâr). Hepsinin bestecisi ve güftekârı 70 yılı aşkın süre önce ölmüş ya da eser anonim.">Örnek eserler</button>
-    </div>
-    <p class="muted" id="count" style="margin:0 0 8px;font-size:13px">veri\txt\txt_v3 klasörünü seç ya da "Örnek eserler"e bas.</p>
-    <select id="mkSel"><option value="">Tüm makamlar</option></select>
-    <select id="fmSel"><option value="">Tüm formlar</option></select>
-    <input id="q" type="search" placeholder="Eser ya da besteci ara…">
-    <div id="list"></div>
+  <section class="panel" id="eserler">
+    <details id="eserPanel" open>
+      <summary><h2>Eser seç</h2></summary>
+      <input id="q" type="search" placeholder="Eser ya da besteci ara…" aria-label="Eser ya da besteci ara">
+      <div class="ikili">
+        <select id="mkSel" aria-label="Makam"><option value="">Tüm makamlar</option></select>
+        <select id="fmSel" aria-label="Form"><option value="">Tüm formlar</option></select>
+      </div>
+      <div id="list"></div>
+      <p class="muted" id="count" style="margin:8px 0;font-size:13px">Örnek eserler açılıyor…</p>
+      <details class="alt">
+        <summary>Kendi eserlerini yükle</summary>
+        <p class="muted" style="margin:6px 0;font-size:13px">SymbTr biçimindeki .txt dosyaları.</p>
+        <div class="row">
+          <label class="btn">Dosya seç<input id="fileIn" type="file" accept=".txt" multiple></label>
+          <label class="btn">Klasör seç<input id="dirIn" type="file" webkitdirectory multiple></label>
+          <button id="ornekBtn" type="button" title="Uygulamayla gelen 10 örnek esere geri döner">Örnek eserlere dön</button>
+        </div>
+      </details>
+    </details>
   </section>
 
   <section class="panel" id="player">
-    <h2>Ud klavyesi</h2>
-    <div class="row neckCtl" style="margin-bottom:8px">
-      <label>Makam dizisi <select id="dizSel"><option value="">— seç —</option><option value="hicaz">Hicaz</option><option value="rast">Rast</option><option value="ussak">Uşşak</option></select></label>
-      <button id="dizUp" disabled>▲ Çıkıcı çal</button>
-      <button id="dizDown" disabled>▼ İnici çal</button>
+    <div class="empty" id="emptyMsg">Listeden bir eser seç.</div>
+    <div id="pieceView" hidden>
+      <h2 id="ttl"></h2>
+      <div class="meta" id="meta"></div>
     </div>
-    <div class="row neckCtl">
-      <label>Tel boyu <input id="scaleLen" type="number" min="50" max="65" step="0.5" value="58.5"> cm</label>
-      <label>Bam teli <select id="bamSel"><option value="230">Mi (kaba hüseynîaşîrân)</option><option value="238">Fa# (kaba ırak)</option></select></label>
-      <label><input id="bamTop" type="checkbox" checked> Çalan gözüyle (bam üstte)</label>
-      <label><input id="showCm" type="checkbox"> Ölçü (cm) göster</label>
-      <button id="neck3d-toggle" class="on">Ud görünümü</button>
-      <label>Ses <select id="sndSel"><option value="ud">Ud sesi (beta)</option><option value="basit">Basit sentez</option></select></label>
-      <label title="Notaları insan sesiyle solfej olarak okur. Ud sesi ezgiyi çalarken insan sesi nota adını (Do, Re, Mi…) söyler; işaret ve oktav okunmaz, hocanın solfej söylemesi gibi.">Solfej sesi <select id="solfejSesSel"><option value="kapali">Kapalı</option><option value="nota">Açık — insan sesi (beta)</option><option value="sentez">Açık — sentez ses</option></select></label>
-      <button id="solfejTest" type="button" title="Seçili eserin ilk ölçülerini ud + solfej ile çalar. Eser seçili değilse Do-Re-Mi-Fa-Sol-La-Si dizisini söyler.">♪ Solfeji dene</button>
+    <div id="calBar" hidden>
+      <button class="primary" id="playBtn" title="Çal / duraklat (boşluk tuşu)">▶ Çal</button>
+      <button id="stopBtn" disabled title="Durdur ve başa dön">■ Başa dön</button>
+      <button id="ogrenBtn" title="Seçili ölçüden başlayarak nota nota, ölçü ölçü çalış">📚 Öğren</button>
+      <button id="fsBtn" title="Tam ekran">⛶ Tam ekran</button>
+      <div class="ayar" id="tempoRow"><span>Tempo (BPM)</span><span id="bpmChips"></span></div>
+      <label class="ayar" title="Ud ezgiyi çalarken insan sesi nota adını (Do, Re, Mi…) söyler; işaret ve oktav okunmaz.">Solfej <select id="solfejSesSel"><option value="kapali">Kapalı</option><option value="nota">İnsan sesi (beta)</option><option value="sentez">Sentez ses</option></select></label>
+      <input id="tempo" type="range" min="50" max="160" value="100" hidden><span id="tempoV" hidden>%100</span>
     </div>
-    <div id="dizChips" class="row" style="margin-top:8px"></div>
+
     <div id="bigSolfej">
       <div class="big" id="bsName">—</div>
       <div class="sub" id="bsSub">bir eser seç ve ▶ ya da Öğren moduyla başla</div>
@@ -328,10 +375,22 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
       <div class="cursor"></div>
       <div class="inner" id="tabStripInner"></div>
     </div>
-    <p id="neckInfo" class="muted">Bir makam dizisi seç ya da bir eser çal; perdelerin udda nerede basıldığı burada görünür. Klavyedeki noktalara tıklayınca o perde çalar.</p>
-    <p class="muted" style="font-size:12px;margin:2px 0 0">Kolonlar boş telden 4, 9, 13, 18, 22, 26 ve 31 koma (B = bakiye 4 koma, S = küçük mücenneb 5 koma). Teller tizden pese 1–6. Parmaklar: <span class="fg f0">○</span> boş tel, <span class="fg f1">1</span> işaret, <span class="fg f2">2</span> orta, <span class="fg f3">3</span> yüzük, <span class="fg f4">4</span> serçe. Şerit: notalar sola kayar, orta kutu aktif notadır. Kırmızı sol kenar = tel değişimi, turuncu zemin = el pozisyon kayması. Herhangi bir kutuya tıklayarak oradan başlayabilirsin.</p>
+    <p id="neckInfo" class="muted">▶ Çal'a bas; her notanın udda nerede ve hangi parmakla basıldığı burada görünür. Şeritte bir notaya tıklarsan oradan başlar.</p>
+
     <div id="micPanel">
-      <div class="row" style="align-items:center;gap:10px">
+      <h2>Şimdi sen çal</h2>
+      <div class="row">
+        <div class="seg" id="olcuSec">
+          <button id="olcuGeri" aria-label="Önceki ölçü">◀</button>
+          <span id="olcuNo" aria-live="polite">Ölçü 1</span>
+          <button id="olcuIleri" aria-label="Sonraki ölçü">▶</button>
+        </div>
+        <button id="olcuDinle">🔊 Ölçüyü dinle</button>
+        <button id="recBtn">🔴 Kaydet ve değerlendir</button>
+      </div>
+      <p id="recStatus" class="muted">Ölçüyü seç, dinle, sonra metronoma uyarak çal; perdelerini değerlendireyim.</p>
+      <div id="recResult" hidden></div>
+      <div class="row">
         <button id="akortBtn2" title="Kayıttan önce udunu akort et">🎻 Udu akort et</button>
         <button id="micBtn">🎤 Mikrofonla perde</button>
         <span id="micStatus" class="muted" style="font-size:12px">Çaldığın ya da söylediğin sesin perdesini canlı gösterir.</span>
@@ -347,52 +406,62 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
         </div>
         <div id="micDev">—</div>
       </div>
-      <div id="tempoRow" style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <span class="muted" style="font-size:12px">Çalışma temposu (BPM) — parça bu hızda çalınır:</span>
-        <span id="bpmChips"></span>
-      </div>
-      <div id="recRow" style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <button id="recBtn">🔴 Kaydet ve değerlendir</button>
-        <span id="recStatus" class="muted" style="font-size:12px">Aktif ölçüyü (Öğren modundaki) seçili tempoda çal; sonra perde ve ritmini değerlendiririm.</span>
-      </div>
-      <div id="recResult" hidden></div>
     </div>
-    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0 14px">
-    <div class="empty" id="emptyMsg">Soldan bir eser seçince nota, solfej ve güfte burada görünür.</div>
-    <div id="pieceView" hidden>
-      <div style="display:flex;align-items:center;gap:12px">
-        <h2 id="ttl" style="font-size:18px;text-transform:none;letter-spacing:0;color:var(--ink);flex:1;margin:0"></h2>
-        <button id="fsBtn" title="Tam ekran çalışma modu">⛶ Tam ekran</button>
-      </div>
-      <div class="meta" id="meta"></div>
 
+    <details class="bolum" id="notaBolum" open hidden>
+      <summary>Güfte ve nota grafiği</summary>
+      <div id="lyrics"></div>
+      <div id="rollWrap"><canvas id="roll"></canvas></div>
+      <p class="muted" style="font-size:12px;margin:4px 0 0">Bir notaya tıklarsan çalma oradan başlar.</p>
+    </details>
+
+    <details class="bolum" id="perdeBolum" hidden>
+      <summary>Perdeler ve ses sistemi</summary>
       <div class="row">
-        <button class="primary" id="playBtn">▶ Çal</button>
-        <button id="stopBtn" disabled>■ Durdur</button>
+        <span class="muted">Ses sistemi</span>
         <div class="seg" id="tuning">
           <button data-t="ae" class="on" title="Arel-Ezgi-Uzdilek perdeleri">AEU</button>
           <button data-t="53" title="53 eşit koma">53 koma</button>
           <button data-t="12" title="En yakın Batı yarım sesine yuvarlanmış">Batı (12)</button>
         </div>
-        <label class="muted" style="font-size:13px;display:none">Hız <input id="tempo" type="range" min="50" max="160" value="100" style="vertical-align:middle"> <span id="tempoV">%100</span></label>
       </div>
-
       <div id="now">
         <div><span>Nota</span><b id="nNote">–</b></div>
         <div><span>Koma (53)</span><b id="nKoma">–</b></div>
         <div><span>Frekans</span><b id="nHz">–</b></div>
         <div><span id="centLbl">Batı notasından sapma</span><b id="nCent">–</b></div>
       </div>
-
-      <div id="rollWrap"><canvas id="roll"></canvas></div>
-      <p class="muted" style="font-size:12px;margin:4px 0 0">Bir notaya tıklarsan çalma oradan başlar.</p>
-
-      <h2 style="margin-top:16px">Eserde kullanılan perdeler</h2>
+      <p class="muted" style="margin:12px 0 0">Eserde kullanılan perdeler</p>
       <div id="scale"></div>
+    </details>
 
-      <h2 style="margin-top:16px">Güfte</h2>
-      <div id="lyrics"></div>
-    </div>
+    <details class="bolum">
+      <summary>Makam dizisi çalış</summary>
+      <div class="row neckCtl">
+        <label>Dizi <select id="dizSel"><option value="">— seç —</option><option value="hicaz">Hicaz</option><option value="rast">Rast</option><option value="ussak">Uşşak</option></select></label>
+        <button id="dizUp" disabled>▲ Çıkıcı çal</button>
+        <button id="dizDown" disabled>▼ İnici çal</button>
+      </div>
+      <div id="dizChips" class="row" style="margin-top:8px"></div>
+    </details>
+
+    <details class="bolum">
+      <summary>Ud ve ses ayarları</summary>
+      <div class="row neckCtl">
+        <label>Tel boyu <input id="scaleLen" type="number" min="50" max="65" step="0.5" value="58.5"> cm</label>
+        <label>Bam teli <select id="bamSel"><option value="230">Mi (kaba hüseynîaşîrân)</option><option value="238">Fa# (kaba ırak)</option></select></label>
+        <label>Ses <select id="sndSel"><option value="ud">Ud sesi (beta)</option><option value="basit">Basit sentez</option></select></label>
+        <label><input id="bamTop" type="checkbox" checked> Çalan gözüyle (bam üstte)</label>
+        <label><input id="showCm" type="checkbox"> Ölçü (cm) göster</label>
+        <button id="neck3d-toggle" class="on">Ud görünümü</button>
+        <button id="solfejTest" type="button" title="Seçili eserin ilk ölçülerini ud + solfej ile çalar.">♪ Solfeji dene</button>
+      </div>
+    </details>
+
+    <details class="bolum">
+      <summary>Klavye ve şerit nasıl okunur?</summary>
+      <p class="muted" style="font-size:12px;margin:2px 0 0">Kolonlar boş telden 4, 9, 13, 18, 22, 26 ve 31 koma (B = bakiye 4 koma, S = küçük mücenneb 5 koma). Teller tizden pese 1–6. Parmaklar: <span class="fg f0">○</span> boş tel, <span class="fg f1">1</span> işaret, <span class="fg f2">2</span> orta, <span class="fg f3">3</span> yüzük, <span class="fg f4">4</span> serçe. Şerit: notalar sola kayar, orta kutu aktif notadır. Kırmızı sol kenar = tel değişimi, turuncu zemin = el pozisyon kayması. Herhangi bir kutuya tıklayarak oradan başlayabilirsin.</p>
+    </details>
   </section>
 </main>
 
@@ -454,7 +523,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     const res = files.filter(f => (!mk||f.makam===mk) && (!fm||f.form===fm) &&
       (!q || (f.eser+' '+f.besteci).toLocaleLowerCase('tr').includes(q)));
     const shown = res.slice(0, 300);
-    $('list').innerHTML = shown.map((f,i)=>`<div data-i="${files.indexOf(f)}" class="${f===current?'sel':''}">${f.eser||'(adsız)'}<small>${f.makam} · ${f.form} · ${f.usul} · ${f.besteci}</small></div>`).join('')
+    $('list').innerHTML = shown.map((f,i)=>`<div data-i="${files.indexOf(f)}" class="${f===current?'sel':''}">${f.eser||'(adsız)'}<small>${f.makam} · ${f.form} · ${f.usul} · ${f.besteci||'Anonim'}</small></div>`).join('')
       + (res.length>300 ? `<p class="muted" style="font-size:13px">+${res.length-300} eser daha, filtreyi daralt.</p>` : '');
   }
   $('dirIn').onchange = e => addFiles(e.target.files);
@@ -478,14 +547,26 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     }
   }
   $('ornekBtn').onclick = () => ornekleriYukle(true);
-  ornekleriYukle(false);
+  // Açılışta son çalışılan (yoksa ilk) eser hazır gelsin: kullanıcı doğrudan ▶ Çal'a basabilsin.
+  ornekleriYukle(false).then(() => {
+    if (current || !files.length) return;
+    let son = ''; try { son = localStorage.getItem('sonEser') || ''; } catch (e) {}
+    loadPiece(files.find(f => f.file.name === son) || files[0]);
+  });
   $('mkSel').onchange = $('fmSel').onchange = $('q').oninput = renderList;
-  $('list').onclick = e => { const d = e.target.closest('[data-i]'); if (d) loadPiece(files[+d.dataset.i]); };
+  $('list').onclick = e => { const d = e.target.closest('[data-i]'); if (!d) return;
+    loadPiece(files[+d.dataset.i]);
+    if (darEkran.matches){ $('eserPanel').open = false; $('player').scrollIntoView(); }   // telefonda liste çekilsin, eser görünsün
+  };
+  const darEkran = matchMedia('(max-width:860px)');
+  $('eserPanel').open = !darEkran.matches;
 
   // ---------- eser okuma ----------
   async function loadPiece(f){
-    stop();
+    if (recording) recBitir();
+    stop(); devamIdx = 0;
     current = f; renderList();
+    try { localStorage.setItem('sonEser', f.file.name); } catch (e) {}
     lastIdx = -1; pickedSeq = [];
     const text = decodeSymbTr(await f.file.arrayBuffer());
     const lines = text.split(/\r?\n/).filter(Boolean);
@@ -505,12 +586,14 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     }
     uygulaTempo();   // süreleri seçili BPM'e göre ayarla (çalma/solfej/öğretim temposu)
     const toplamSure = notes.length ? notes.at(-1).t + notes.at(-1).dur : 0;
-    $('emptyMsg').hidden = true; $('pieceView').hidden = false;
+    $('emptyMsg').hidden = true;
+    ['pieceView','calBar','notaBolum','perdeBolum'].forEach(id => $(id).hidden = false);
     $('ttl').textContent = f.eser || f.file.name;
     pickedSeq = selectFingers(notes);  // parmak/tel/pozisyon planı
-    $('meta').innerHTML = [['Makam',f.makam],['Form',f.form],['Usul',f.usul],['Besteci',f.besteci],['Süre',fmtTime(toplamSure)],['Nota',notes.filter(n=>!n.rest).length]]
+    $('meta').innerHTML = [['Makam',f.makam],['Form',f.form],['Usul',f.usul],['Besteci',f.besteci||'Anonim'],['Süre',fmtTime(toplamSure)],['Nota',notes.filter(n=>!n.rest).length]]
       .map(([a,b])=>`<span class="tag">${a}: <b>${b}</b></span>`).join('');
     computeMeasures();  // ölçü sınırları (Öğren modunda 3× için)
+    olcuSec(0); $('recResult').hidden = true;
     drawRoll(-1); renderScale(); renderLyrics();
     renderStrip();  // karaoke parmak şeridi
     setNow(null);
@@ -1800,13 +1883,13 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     const b = e.target.closest('[data-bpm]'); if (!b) return;
     siraBpm = +b.dataset.bpm; renderBpmChips();
     if (notes.length){
-      const wasPlaying = playing, idx = Math.max(0, lastActive);
+      const wasPlaying = playing, idx = Math.max(0, lastActive), son = calSon;
       if (playing) stop();
       uygulaTempo(); computeMeasures();
       if ($('tabStrip').classList.contains('on')) renderStrip();
       drawRoll(lastActive >= 0 ? lastActive : -1);
       syncFsTempo();
-      if (wasPlaying) play(idx);
+      if (wasPlaying) play(idx, son);
     }
   };
   renderBpmChips();
@@ -1835,6 +1918,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   let recording = false, recData = [], recStart = 0;
   async function recBasla(){
     if (akort.acik) akortKapat();
+    stop();                               // çalan eser mikrofona karışmasın
     if (!micAcik) await micBasla();
     if (!micAcik) return;                 // mikrofon izni yoksa
     recData = []; recording = true; recStart = ctx.currentTime;
@@ -1853,7 +1937,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   function analizEt(){
     let hedef = [];
     if (notes.length && measures.length > 1){
-      const m = (learnMode && stepIdx >= 0) ? currentMeasure(stepIdx) : 0;
+      const m = seciliOlcu;
       hedef = notes.slice(measures[m], measures[m + 1]).filter(n => !n.rest);
     }
     if (!hedef.length){
@@ -1861,7 +1945,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
       const segs = Analiz.segmentle(recData);
       if (!segs.length){ $('recResult').innerHTML = '<div class="muted">Ses algılanamadı. Mikrofona daha yakın, net çal.</div>'; $('recResult').hidden = false; $('recStatus').textContent = ''; return; }
       let rows = segs.map(s => { const kk = ((Math.round(s.ort - Analiz.BOLAHENK) - 296) % 53 + 53) % 53 + 296; let p = '', bd = 1e9; for (const [kc, ad] of MIC_PERDELER){ const dd = Math.abs(kk - kc); if (dd < bd){ bd = dd; p = ad; } } return `<tr><td>${p}</td><td>${(s.t1 - s.t0).toFixed(2)} sn</td></tr>`; }).join('');
-      $('recResult').innerHTML = `<div style="font-weight:700;margin-bottom:4px">Çaldığın perdeler:</div><table>${rows}</table><div class="muted" style="margin-top:6px">Perde doğruluğu için soldan bir eser seçip Öğren moduyla bir ölçü seç.</div>`;
+      $('recResult').innerHTML = `<div style="font-weight:700;margin-bottom:4px">Çaldığın perdeler:</div><table>${rows}</table><div class="muted" style="margin-top:6px">Perde doğruluğu için listeden bir eser ve ölçü seç.</div>`;
       $('recResult').hidden = false; $('recStatus').textContent = 'Hazır.'; return;
     }
     // Kayıt udun gerçek sesini içerir; hedefler de ona çevrilir (Bolahenk: yazılış − 75 koma)
@@ -1890,6 +1974,22 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     $('recStatus').textContent = 'Değerlendirme hazır.';
   }
   $('recBtn').onclick = () => recording ? recBitir() : recBasla();
+  // Dinlenecek / kaydedilecek ölçü. Öğren moduyla ortak: oradan çıkınca kalınan ölçü seçili gelir.
+  let seciliOlcu = 0;
+  function olcuSec(m){
+    seciliOlcu = Math.max(0, Math.min(olcuToplam() - 1, m));
+    $('olcuNo').textContent = `Ölçü ${seciliOlcu + 1} / ${olcuToplam()}`;
+    $('olcuGeri').disabled = seciliOlcu === 0;
+    $('olcuIleri').disabled = seciliOlcu >= olcuToplam() - 1;
+  }
+  function olcuDegistir(yon){
+    if (recording || !notes.length) return;   // kayıt sürerken hedef ölçü değişmesin
+    stop(); devamIdx = 0; calDurumu();
+    olcuSec(seciliOlcu + yon); updateStrip(measures[seciliOlcu]); $('recResult').hidden = true;
+  }
+  $('olcuGeri').onclick = () => olcuDegistir(-1);
+  $('olcuIleri').onclick = () => olcuDegistir(1);
+  $('olcuDinle').onclick = () => { if (measures.length > 1){ stop(); play(measures[seciliOlcu], measures[seciliOlcu + 1]); } };
 
   // Telli saz sesi: toplamalı (additive) tel modeli, gerçek ud kayıtlarından ölçülerek ayarlandı (2026-12-24;
   // açık lisanslı kayıtlar: Wikimedia Commons "Oud open Strings" ve "OUD", Freesound CC0 "Oud Motif"; 114 nota).
@@ -2027,21 +2127,22 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   }
   const speed = () => $('tempo').value / 100;
 
-  function play(from = 0){
-    if (!notes.length) return;
+  let calSon = 0, devamIdx = 0;          // çalmanın biteceği nota (hariç); duraklatılan nota
+  function play(from = 0, to = notes.length){
+    if (!notes.length || recording) return;
+    calSon = to; devamIdx = 0;
     ensureCtx();
     stopSolfej();                        // önceki solfej seslerini temizle
     master = ctx.createGain(); master.connect(ctx.destination);
-    udHazirla(notes.slice(from));
+    udHazirla(notes.slice(from, to));
     startIdx = from; startAt = ctx.currentTime + 0.08;
     const base = notes[from].t, sp = speed();
-    for (let i = from; i < notes.length; i++){
+    for (let i = from; i < to; i++){
       const n = notes[i]; if (n.rest) continue;
-      notaCal(i, startAt + (n.t - base)/sp, sp, master);
+      notaCal(i, startAt + (n.t - base)/sp, sp, master, to);
       // Solfej peşin zamanlanmaz; her nota çalındığında tick() içinde o an üretilir (düğüm yığılmasını önler).
     }
-    playing = true; $('playBtn').disabled = true; $('stopBtn').disabled = false;
-    $('fsPlayBtn').disabled = true; $('fsStopBtn').disabled = false;
+    playing = true; calDurumu();
     tick();
   }
   function stop(){
@@ -2049,18 +2150,29 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     stopSolfej();
     playing = false; cancelAnimationFrame(raf);
     lastActive = -1; lastIdx = -1;
-    $('playBtn').disabled = false; $('stopBtn').disabled = true;
-    $('fsPlayBtn').disabled = false; $('fsStopBtn').disabled = true;
+    calDurumu();
     document.querySelectorAll('#lyrics .on').forEach(s=>s.classList.remove('on'));
     document.querySelectorAll('#tabStripInner .sn.on').forEach(s=>s.classList.remove('on'));
     updateFsTime();
   }
+  // Çal düğmesi: çalarken "Duraklat", duraklatılmışken "Devam"
+  function calDurumu(){
+    const yazi = playing ? '⏸ Duraklat' : devamIdx > 0 ? '▶ Devam' : '▶ Çal';
+    $('playBtn').textContent = $('fsPlayBtn').textContent = yazi;
+    $('stopBtn').disabled = $('fsStopBtn').disabled = !playing && devamIdx === 0;
+  }
+  function calDuraklat(){
+    if (!playing){ play(devamIdx); return; }
+    const i = lastActive;
+    stop(); devamIdx = Math.max(0, i); calDurumu(); updateStrip(devamIdx);
+  }
+  function basaDon(){ stop(); devamIdx = 0; calDurumu(); drawRoll(-1); if (notes.length) updateStrip(0); }
   let lastActive = -1, lastLyric = null;
   function tick(){
     if (!playing) return;
     const el = (ctx.currentTime - startAt) * speed() + notes[startIdx].t;
     let i = notes.findIndex((n,j)=> j>=startIdx && el >= n.t && el < n.t + n.dur);
-    if (el >= notes.at(-1).t + notes.at(-1).dur){ stop(); drawRoll(-1); return; }
+    if (el >= notes[calSon - 1].t + notes[calSon - 1].dur){ stop(); drawRoll(-1); return; }
     if (i !== lastActive && i >= 0){
       lastActive = i; drawRoll(i); updateStrip(i); updateFsTime();
       if (!notes[i].rest){ const nx = notes.slice(i + 1).find(x => !x.rest); setNow(notes[i], nx, i); singSolfej(notes[i], ctx.currentTime + 0.01, notes[i].dur / speed(), master || ctx.destination); }
@@ -2071,13 +2183,14 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     raf = requestAnimationFrame(tick);
   }
 
-  $('playBtn').onclick = () => play(0);
-  $('stopBtn').onclick = () => { stop(); drawRoll(-1); };
+  $('playBtn').onclick = calDuraklat;
+  $('stopBtn').onclick = basaDon;
   // Tam ekran kontrolleri — asıl play/stop/tempo'yu çağır
-  $('fsPlayBtn').onclick = () => play(0);
-  $('fsStopBtn').onclick = () => { stop(); drawRoll(-1); };
+  $('fsPlayBtn').onclick = calDuraklat;
+  $('fsStopBtn').onclick = basaDon;
   $('fsTempo').oninput = () => { $('tempo').value = $('fsTempo').value; $('tempoV').textContent = '%' + $('tempo').value; syncFsTempo(); };
   $('fsBtn').onclick = enterFs;
+  $('ogrenBtn').onclick = () => { if (recording) recBitir(); enterFs(); enterLearn(); };
   $('fsExit').onclick = exitFs;
   // Öğren mod kontrolleri
   $('learnBtn').onclick = () => learnMode ? exitLearn() : enterLearn();
@@ -2100,7 +2213,8 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   document.addEventListener('keydown', e => {
     const inFs = document.body.classList.contains('fs');
     if (e.key === 'Escape' && inFs && !modal.classList.contains('on')) { exitFs(); return; }
-    if (!inFs || e.target !== document.body) return;
+    if (modal.classList.contains('on') || e.ctrlKey || e.altKey || e.metaKey || e.target.closest('input,select,textarea')) return;
+    if (e.code === 'Space' && e.target.closest('button,summary,label')) return;   // odaktaki düğme kendi işini yapsın
     if (learnMode){
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); $('stepNext').click(); }
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); $('stepPrev').click(); }
@@ -2108,7 +2222,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
       else if (e.key === '3') { e.preventDefault(); $('step3x').click(); }
       else if (e.code === 'Space') { e.preventDefault(); $('stepNext').click(); }
     } else {
-      if (e.code === 'Space') { e.preventDefault(); playing ? stop() : play(lastActive >= 0 ? lastActive : 0); }
+      if (e.code === 'Space' && notes.length) { e.preventDefault(); calDuraklat(); }
     }
   });
   // Şeride tıklayınca o notadan başla
@@ -2121,14 +2235,14 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   let stripResizeT;
   window.addEventListener('resize', () => {
     clearTimeout(stripResizeT);
-    stripResizeT = setTimeout(() => { if (notes.length){ renderStrip(); if (lastActive >= 0) updateStrip(lastActive); } }, 150);
+    stripResizeT = setTimeout(() => { seritYenile(); }, 150);
   });
   $('tempo').oninput = () => { $('tempoV').textContent = '%' + $('tempo').value; syncFsTempo(); };
   $('tuning').onclick = e => {
     const b = e.target.closest('[data-t]'); if (!b) return;
     tuning = b.dataset.t;
     document.querySelectorAll('#tuning button').forEach(x=>x.classList.toggle('on', x===b));
-    if (notes.length){ renderScale(); drawNeck(lastShown, lastNext); const was = playing; stop(); if (was) play(Math.max(0,lastActive)); }
+    if (notes.length){ renderScale(); drawNeck(lastShown, lastNext); const was = playing, i = Math.max(0, lastActive), son = calSon; if (was){ stop(); play(i, son); } }
   };
   drawNeck(null, null);
   matchMedia('(prefers-color-scheme: dark)').onchange = () => notes.length && drawRoll(lastActive);
@@ -2141,12 +2255,18 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
     $('fsSub').textContent = current ? `${current.makam} · hız %${$('tempo').value}` : '—';
     syncFsTempo();
     updateFsTime();
-    setTimeout(() => notes.length && renderStrip(), 50);
+    setTimeout(seritYenile, 50);
+  }
+  // Şeridi yeni genişliğe göre çizer ve kalınan notaya getirir.
+  function seritYenile(){
+    if (!notes.length) return;
+    renderStrip();
+    updateStrip(learnMode && stepIdx >= 0 ? stepIdx : lastActive >= 0 ? lastActive : devamIdx || measures[seciliOlcu] || 0);
   }
   function exitFs(){
     if (learnMode) exitLearn();
     document.body.classList.remove('fs');
-    setTimeout(() => notes.length && renderStrip(), 50);
+    setTimeout(seritYenile, 50);
   }
   function syncFsTempo(){
     $('fsTempo').value = $('tempo').value;
@@ -2173,17 +2293,18 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   }
   // ---------- Öğren Modu ----------
   function enterLearn(){
-    stop(); learnMode = true;
+    stop(); devamIdx = 0; calDurumu(); learnMode = true;
     document.body.classList.add('learn');
-    $('learnBtn').textContent = '📚 Öğrenme AÇIK';
-    // İlk ses çıkaran notaya git
-    const first = notes.findIndex(n => !n.rest);
+    $('learnBtn').textContent = 'Öğren modunu kapat';
+    // Seçili ölçünün ilk ses çıkaran notasına git
+    const first = notes.findIndex((n, i) => i >= (measures[seciliOlcu] || 0) && !n.rest);
     stepTo(first >= 0 ? first : 0, true);
   }
   function exitLearn(){
     clearPlay3x();
     stopSolfej();
-    learnMode = false; stepIdx = -1;
+    if (stepIdx >= 0) olcuSec(currentMeasure(stepIdx));   // kayıt paneli bu ölçüyle devam etsin
+    learnMode = false; stepIdx = -1; lastActive = -1;
     document.body.classList.remove('learn');
     $('learnBtn').textContent = '📚 Öğren';
     $('stepCount').textContent = '— / —';
@@ -2249,11 +2370,16 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
   // 3× — Aktif ölçüyü 3 defa çal, ardından sonraki ölçünün ilk 3 ses çıkaran notasını çal (geçiş alıştırması).
   // Ses + görsel akış birlikte ilerler; her çalışta klavye ve şerit canlı güncellenir.
   let play3xTimers = [];
-  function clearPlay3x(){ play3xTimers.forEach(clearTimeout); play3xTimers = []; stopSolfej(); }
+  let cikis3x = null;
+  function clearPlay3x(){
+    play3xTimers.forEach(clearTimeout); play3xTimers = []; stopSolfej();
+    if (cikis3x){ try{ cikis3x.disconnect(); }catch(e){} cikis3x = null; }   // zamanlanmış ud notaları da sussun
+  }
   function play3xMeasure(){
     if (!notes.length || stepIdx < 0 || !measures.length) return;
     clearPlay3x();
     ensureCtx();
+    const cikis = cikis3x = ctx.createGain(); cikis.connect(ctx.destination);
     const m = currentMeasure(stepIdx);
     const start = measures[m], end = measures[m + 1];
     const nextStart = m + 2 <= measures.length - 1 ? measures[m + 1] : null;
@@ -2268,7 +2394,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
         stepIdx = i; lastIdx = i; lastActive = i;
         const n = notes[i], nx = notes.slice(i + 1).find(x => !x.rest);
         setNow(n, nx, i); updateStrip(i);
-        singSolfej(n, ctx.currentTime + 0.01, n.dur / sp, ctx.destination);   // solfej o an üretilir
+        singSolfej(n, ctx.currentTime + 0.01, n.dur / sp, cikis);   // solfej o an üretilir
       }, ms_delay));
     };
     // Ölçüyü 3 defa çal
@@ -2282,7 +2408,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
         const n = notes[j];
         const dur = n.dur / sp;
         if (!n.rest){
-          notaCal(j, t, sp, ctx.destination, end);               // ölçü sonunda susar (tekrar gelecek)
+          notaCal(j, t, sp, cikis, end);               // ölçü sonunda susar (tekrar gelecek)
           scheduleUI((t - ctx.currentTime) * 1000, j);
         }
         t += dur;
@@ -2299,7 +2425,7 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
         const n = notes[j];
         const dur = n.dur / sp;
         if (!n.rest){
-          notaCal(j, t, sp, ctx.destination, played === 2 ? j + 1 : nextEnd);
+          notaCal(j, t, sp, cikis, played === 2 ? j + 1 : nextEnd);
           scheduleUI((t - ctx.currentTime) * 1000, j);
           played++;
         }
