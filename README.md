@@ -21,7 +21,7 @@ Makam müziği öğrenimi geleneksel olarak meşk yoluyla, yani hocayı dinleyip
 
 | Özellik | Açıklama |
 |---|---|
-| **Ud ses motoru** | Toplamalı tel modeli. Gerçek ud kayıtlarından ölçülen gövde tepkisi kullanılır (pes seste temel zayıf, 175–350 Hz güçlü). Mızrap noktası modellenir, çift tel vurusu var, harmonikler kendi hızıyla söner. Nota bitince tel tınlamaya devam eder; parmak-tel önerisine göre aynı tel yeniden çalınınca, parmak kalkınca ya da susta susar. Perde tam, tını her seferinde aynı; Web Audio API ile tarayıcıda üretilir. Ölçüm: [`test/ud_tini/`](test/README.md). |
+| **Ud ses motoru** | Varsayılan ses, komaya ayarlanan gerçek ud kayıtlarıdır (CC0). İkinci seçenek sentezdir: toplamalı tel modeli. Gerçek ud kayıtlarından ölçülen gövde tepkisi kullanılır (pes seste temel zayıf, 175–350 Hz güçlü). Mızrap noktası modellenir, çift tel vurusu var, harmonikler kendi hızıyla söner. Nota bitince tel tınlamaya devam eder; parmak-tel önerisine göre aynı tel yeniden çalınınca, parmak kalkınca ya da susta susar. Perde tam, tını her seferinde aynı; Web Audio API ile tarayıcıda üretilir. Ölçüm: [`test/ud_tini/`](test/README.md). |
 | **53 koma hassasiyetinde çalma** | Notalar SymbTr'deki koma değerlerinden frekansa çevrilir ve **udun gerçek perdesinde** çalınır: Bolahenk'te ud yazılıştan bir oktav + bir dörtlü pes ses verir (Dügâh, yani yazılan La4, 165 Hz). Böylece öğrenci uygulamayla birlikte çalabilir. Arel-Ezgi-Uzdilek, 53 eşit koma ve karşılaştırma için Batı 12 ses akordu seçilebilir. |
 | **SymbTr eser yükleme** | SymbTr `.txt` dosyaları tek tek ya da klasör olarak yüklenebilir; makam ve forma göre listelenir. |
 | **Gömülü örnek eserler** | Uygulamanın içinde, telif süresi dolmuş ya da anonim 10 örnek eser bulunur (kolaydan zora); internet bağlantısı olmadan, dosya doğrudan açıldığında da çalışır. |
@@ -98,6 +98,8 @@ Ayrıntı için [`ornekler/BENIOKU.txt`](ornekler/BENIOKU.txt) dosyasına bakın
 
 ### Solfej sesleri
 
+Ud sesinin varsayılanı gerçek ud kaydıdır: Freesound'dan **[Oud.wav](https://freesound.org/s/160461/)** (CC0; yükleyen kişi kısa ud örneklerini sampler'da uzatmış ve sönümünü yapay vermiştir). `ses/ud_kayit_gom.js` kayıttan 15 notayı keser, sönümü biraz yavaşlatır ve `index.html`'e gömer; uygulama her perde için en yakın notayı çalma hızını değiştirerek komasına ayarlar. Ayarlardan sentez ud sesine geçilebilir.
+
 Solfej heceleri Piper Türkçe **fettah** sesiyle üretilmiştir ([rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices); eğitim veri seti CC0, NabuCasa voice-datasets). Ses modeli İngilizce *lessac* sesinden ince ayarla eğitilmiştir ve Piper bu temel modeli araştırma kullanımıyla sınırlar; bu proje ticari olmayan bir bitirme tezidir. Uygulamaya yalnızca üretilmiş hece örnekleri gömülmüştür, model dahil değildir.
 
 ## Bilinen sınırlamalar
@@ -123,7 +125,7 @@ Solfej heceleri Piper Türkçe **fettah** sesiyle üretilmiştir ([rhasspy/piper
 | `analiz.js` | Değerlendirmenin ve akort aletinin hesap çekirdeği: YIN perde tespiti, segmentleme, karşılaştırma, ölçü bölme, ud telleri ve akort izleyicisi. Tarayıcıda ve Node test düzeneğinde aynı dosya kullanılır |
 | `test/` | Değerlendirme ve akort test düzeneği: sentetik ud icraları ve ölçüm raporları ([test/README.md](test/README.md)) |
 | `ornekler/` | Gömülü örnek eserlerin kaynak dosyaları, eser listesi ve gömme betiği (`gom.js`) |
-| `ses/` | Solfej hece örneklerini üreten araçlar (`solfej_gom.js`, `psola.js`); `harmonik.js` deneysel bir modüldür ve uygulamaya bağlı değildir |
+| `ses/` | Solfej hece örneklerini üreten araçlar (`solfej_gom.js`, `psola.js`) ve ud kaydını kesip gömen `ud_kayit_gom.js`; `harmonik.js` deneysel bir modüldür ve uygulamaya bağlı değildir |
 
 ## Geliştirme
 
