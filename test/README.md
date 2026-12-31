@@ -166,3 +166,9 @@ iki ölçüm birebir karşılaştırılamaz ama bulgular aynı. Aşağıdaki say
 3. Hizalama: beklenen ve çalınan diziler arasında atlama ve eklemeye toleranslı eşleştirme.
 4. Zaman referansı (sayım) ve ritim değerlendirmesi.
 5. Gerçek ud kayıtlarıyla doğrulama.
+
+## Doğruluk ispatı (`test/ispat/`)
+
+Uygulamanın sesleri ve ölçümleri bağımsız bir programla, Praat ile sınanır: `node test/ispat/ispat.js <Praat.exe>`
+(Praat: https://www.praat.org; Edge ve `test/ud_tini/kayit_coz.js` çıktısı gerekir). Sonuç: `sonuclar/ispat.md`.
+Sürekli açık akort cihazının tel tanıması: `node test/canli.js`.
