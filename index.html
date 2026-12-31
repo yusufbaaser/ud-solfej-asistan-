@@ -184,7 +184,7 @@ canvas{display:block}
 #fsExit{background:transparent;border:0;font-size:22px;cursor:pointer;color:var(--ink);padding:4px 10px}
 /* Tam ekran: sıkı layout, scroll yok, klavye kalan tüm alanı kaplar */
 body.fs{overflow:hidden;height:100vh}
-body.fs > header,body.fs main > section:first-child{display:none!important}
+body.fs > header,body.fs main > #solSutun{display:none!important}
 body.fs main{padding:0;max-width:none;grid-template-columns:1fr;gap:0;height:100vh;overflow:hidden}
 body.fs #player{border:0;border-radius:0;padding:58px 16px 10px;height:100vh;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;gap:0}
 /* Varsayılan: #player'ın tüm çocuklarını gizle */
@@ -214,7 +214,27 @@ body.fs.learn #learnBtn{background:var(--accent);border-color:var(--accent)}
 #bigSolfej .sub{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:10px}
 #bigSolfej .big-fg{display:inline-block;width:32px;height:32px;line-height:32px;border-radius:50%;color:#fff;font-size:17px;font-weight:800;text-align:center;vertical-align:-6px}
 /* --- Ana ekran düzeni --- */
-#eserler{align-self:start}
+#solSutun{display:flex;flex-direction:column;gap:16px}
+/* Sürekli açık akort cihazı: sol üstte, sayfa kaysa da görünür */
+#canliAkort{position:sticky;top:8px;z-index:20;padding:12px 14px;box-shadow:0 0 0 9px var(--bg)}
+#canliAkort .ust{display:flex;align-items:center;gap:6px}
+#canliAkort h2{margin:0 auto 0 0}
+#canliAkort .ust button{padding:4px 10px;font-size:13px}
+#caGovde{margin-top:8px}
+#caOkuma{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+#caTel{font-size:18px;font-weight:700}
+#caCent{font-size:32px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--muted)}
+#caCent.tam{color:#2ecc71}#caCent.yakin{color:#f39c12}#caCent.uzak{color:#e74c3c}
+#canliAkort.sessiz #caCent,#canliAkort.sessiz #caIbre{opacity:.35}
+#caGosterge{position:relative;height:20px;border-radius:7px;background:var(--grid);border:1px solid var(--line);margin:6px 0}
+#caGosterge i{position:absolute;top:0;bottom:0;left:47%;width:6%;background:rgba(46,204,113,.45)}
+#caIbre{position:absolute;top:-4px;bottom:-4px;width:5px;left:50%;transform:translateX(-50%);border-radius:3px;background:var(--ink);transition:left .08s linear}
+#caIpucu{font-size:13px;color:var(--muted);min-height:20px}
+#caTeller{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:8px}
+#caTeller button{flex-direction:column;gap:0;padding:4px 0;line-height:1.25;font-weight:700;font-size:14px;min-width:0;justify-content:center}
+#caTeller small{font-size:11px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+#caTeller small.tam{color:#2ecc71}#caTeller small.yakin{color:#f39c12}#caTeller small.uzak{color:#e74c3c}
+#caTeller button.secili{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 #eserPanel>summary{cursor:pointer}
 #eserPanel>summary h2{display:inline}
 #eserPanel[open]>summary{margin-bottom:10px}
@@ -273,6 +293,8 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   .panel{padding:14px}
   #ttl{font-size:23px}
   main{padding:8px 8px 32px;gap:8px}
+  #solSutun{gap:8px}
+  #canliAkort{position:static;box-shadow:none}
   #list{max-height:45vh}
   #calBar{position:static;gap:6px;padding:8px 0}
   .bpmChip{padding:7px 8px}
@@ -353,7 +375,21 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   </div>
 </div>
 <main>
-  <section class="panel" id="eserler">
+  <section id="solSutun">
+  <div class="panel sessiz" id="canliAkort" role="region" aria-label="Sürekli açık akort cihazı">
+    <div class="ust">
+      <h2>🎻 Akort cihazı</h2>
+      <button id="caBuyut" type="button" title="Büyük akort ekranı: elle tel seçimi ve ayarlar" aria-label="Büyük akort ekranı">⛶</button>
+      <button id="caAc" type="button" aria-pressed="false">Aç</button>
+    </div>
+    <div id="caGovde" hidden>
+      <div id="caOkuma"><span id="caTel">—</span><span id="caCent" title="Doğru sesten sapma (cent)">—</span></div>
+      <div id="caGosterge" aria-hidden="true"><i></i><div id="caIbre"></div></div>
+      <div id="caTeller"></div>
+    </div>
+    <div id="caIpucu" style="margin-top:6px">Açık kaldığı sürece boş tellerini dinler; akort bozulursa burada görürsün.</div>
+  </div>
+  <div class="panel" id="eserler">
     <details id="eserPanel" open>
       <summary><h2>Eser seç</h2></summary>
       <input id="q" type="search" placeholder="Eser ya da besteci ara…" aria-label="Eser ya da besteci ara">
@@ -373,6 +409,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
         </div>
       </details>
     </details>
+  </div>
   </section>
 
   <section class="panel" id="player">
@@ -416,9 +453,8 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
         <button id="recBtn">🔴 Kaydet ve değerlendir</button>
       </div>
       <div class="row">
-        <label for="paySel">Hata payı</label>
-        <select id="paySel">
-          <option value="rahat">Rahat (3,5 koma)</option>
+        <label for="paySel" style="font-size:13px" class="muted">Hata payı</label>
+        <select id="paySel" style="width:auto;margin:0">
           <option value="orta" selected>Orta (2,5 koma)</option>
           <option value="hassas">Hassas (1,5 koma)</option>
         </select>
@@ -1683,11 +1719,33 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   // (Gerdâniye = Rast'ın, Muhayyer = Dügâh'ın oktavı olduğu için listede tek kez tutulur.)
   const MIC_PERDELER = [[296,'Rast'],[305,'Dügâh'],[310,'Dik Kürdî'],[313,'Segâh'],[318,'Çârgâh'],
     [322,'Hicaz'],[327,'Nevâ'],[336,'Hüseynî'],[340,'Acem'],[344,'Eviç']];
+  // Mikrofon tek akış: akort cihazı, perde ibresi ve kayıt aynı akışı paylaşır; son kullanan bırakınca kapanır.
+  let mikAkis = null, mikSay = 0;
+  async function mikAl(){
+    mikSay++;
+    try{
+      if (mikAkis && !(await mikAkis).active) mikAkis = null;    // mikrofon çıkarılmışsa yeniden iste
+      mikAkis = mikAkis || navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      return await mikAkis;
+    }catch(e){ mikSay--; mikAkis = null; throw e; }
+  }
+  function mikBirak(){
+    if (--mikSay > 0 || !mikAkis) return;
+    mikAkis.then(s => s.getTracks().forEach(t => t.stop())).catch(() => {}); mikAkis = null; mikSay = 0;
+  }
+  // Uygulamanın kendi çaldığı sesler: akort cihazı hoparlörden gelen sesi telmiş gibi ölçmesin.
+  let kendiSes = [];
+  const sesNot = (t0, t1, dest) => { kendiSes.push({ t0, t1, dest }); };
+  function uygulamaCaliyor(){
+    const t = ctx.currentTime;
+    kendiSes = kendiSes.filter(s => s.t1 + 0.35 > t);
+    return kendiSes.some(s => s.t0 - 0.05 < t && (s.dest === ctx.destination || s.dest === master || s.dest === cikis3x));
+  }
   let micStream = null, micSource = null, micAnalyser = null, micBuf = null, micRAF = null, micAcik = false;
   async function micBasla(){
     try{
       ensureCtx();
-      micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      micStream = await mikAl();
       micSource = ctx.createMediaStreamSource(micStream);
       micAnalyser = ctx.createAnalyser(); micAnalyser.fftSize = 2048;
       micSource.connect(micAnalyser);
@@ -1705,7 +1763,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     if (recording){ micKayitIcin = false; recBitir(); }
     micAcik = false;
     if (micRAF) cancelAnimationFrame(micRAF);
-    if (micStream) micStream.getTracks().forEach(t => t.stop());
+    if (micStream) mikBirak();
     if (micSource) try{ micSource.disconnect(); }catch(e){}
     micStream = null; $('micView').hidden = true;
     $('micBtn').textContent = '🎤 Mikrofonla perde';
@@ -1856,7 +1914,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     try{
       if (micAcik && micSource) akort.src = micSource;     // akort ibresi açıksa aynı mikrofon
       else {
-        akort.kendiAkisi = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+        akort.kendiAkisi = await mikAl();
         akort.src = ctx.createMediaStreamSource(akort.kendiAkisi);
       }
     }catch(e){
@@ -1882,7 +1940,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     if (akort.raf) cancelAnimationFrame(akort.raf);
     try{ akort.src.disconnect(akort.analyser); }catch(e){}
     if (akort.kendiAkisi){
-      akort.kendiAkisi.getTracks().forEach(t => t.stop());
+      mikBirak();
       try{ akort.src.disconnect(); }catch(e){}
       akort.kendiAkisi = null;
     }
@@ -1934,6 +1992,97 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     akTellerCiz(); akYenile();
   };
 
+  // ---------- Sürekli açık akort cihazı (sol üst panel) ----------
+  // Boş telleri kendisi tanır, her telin son sapmasını hatırlar. Perdeye basılı notalar "akortsuz tel" sayılmaz.
+  // Uygulama ses çalarken, kayıtta ve büyük akort ekranı açıkken dinlemez. Kapatma tercihi hatırlanır.
+  const canli = { acik: false, iz: null, src: null, analyser: null, buf: null, zaman: null, sonuc: [], anahtar: '', sonSes: -1e9 };
+  const caIsaret = c => (c > 0 ? '+' : c < 0 ? '−' : '') + Math.abs(c);
+  function caTellerCiz(aktif){
+    $('caTeller').innerHTML = [5, 4, 3, 2, 1, 0].map(i => {
+      const t = canli.iz.teller[i], s = canli.sonuc[i];
+      return `<button type="button" data-i="${i}" class="${i === aktif ? 'secili' : ''}" title="${t.no}. tel (${t.bati}): doğru sesini dinle">${t.nota}<small class="${s ? s.renk : ''}">${!s ? '·' : s.renk === 'tam' ? '✓' : caIsaret(s.cent)}</small></button>`;
+    }).join('');
+  }
+  function caYaz(ipucu, tel, cent, renk){
+    $('canliAkort').classList.toggle('sessiz', cent == null);
+    if (tel != null) $('caTel').textContent = tel;
+    if (cent != null){
+      $('caCent').textContent = caIsaret(Math.round(cent)); $('caCent').className = renk;
+      $('caIbre').style.left = (50 + Math.max(-49, Math.min(49, cent))) + '%';
+    }
+    if ($('caIpucu').textContent !== ipucu) $('caIpucu').textContent = ipucu;
+  }
+  function caOlc(){
+    if (ctx.state === 'suspended'){ caYaz('Başlaması için sayfada bir yere tıkla.'); return; }
+    if (recording || recHazirlaniyor || akort.acik || uygulamaCaliyor()){
+      canli.iz.sifirla(); canli.sonSes = -1e9;
+      caYaz(recording ? 'Kayıt sırasında bekliyor.' : 'Uygulama çalarken bekliyor.'); return;
+    }
+    const anahtar = akBam() + akort.sistem;                 // bam teli ya da ayar değiştiyse hedefler de değişir
+    if (anahtar !== canli.anahtar){ canli.anahtar = anahtar; canli.iz.telleriAyarla(akTeller()); canli.sonuc = []; caTellerCiz(); }
+    canli.analyser.getFloatTimeDomainData(canli.buf);
+    const [lo, hi] = canli.iz.aralik(), c = Analiz.akortCerceve(canli.buf, ctx.sampleRate, lo, hi);
+    const o = canli.iz.olcum(ctx.currentTime, c.rms, c.freq, c.prob);
+    if (!o.ses){                                            // son okuma kısa süre yerinde kalsın
+      if (performance.now() - canli.sonSes > 2500) caYaz('Dinliyor. Boş bir tel çal.');
+      else $('canliAkort').classList.add('sessiz');
+      return;
+    }
+    canli.sonSes = performance.now();
+    if (!Analiz.bosTelMi(o.cent, c.alt)){
+      caYaz('Perdeye basılı bir ses. Akort için boş tel çal; tel çok kaymışsa ⛶ ile büyüt.'); return;
+    }
+    if (!o.kararli) return;
+    const t = canli.iz.teller[o.tel];
+    canli.sonuc[o.tel] = { cent: Math.round(o.cent), renk: o.renk };
+    if (o.yeniTamam) akort.yapildi = true;
+    caYaz(o.renk === 'tam' ? '✓ Akortta' : o.cent < 0 ? 'Pes: teli ger' : 'Tiz: teli gevşet', `${t.no}. tel · ${t.nota}`, o.cent, o.renk);
+    caTellerCiz(o.tel);
+  }
+  function caDugme(){
+    $('caGovde').hidden = !canli.acik;
+    $('caAc').textContent = canli.acik ? 'Kapat' : 'Aç'; $('caAc').setAttribute('aria-pressed', canli.acik);
+  }
+  let caAciliyor = false;
+  async function caBasla(){
+    if (canli.acik || caAciliyor) return;
+    caAciliyor = true;
+    try{
+      ensureCtx();
+      canli.src = ctx.createMediaStreamSource(await mikAl());
+      canli.analyser = ctx.createAnalyser(); canli.analyser.fftSize = 4096;
+      canli.src.connect(canli.analyser); canli.buf = new Float32Array(4096);
+      canli.iz = new Analiz.AkortIzleyici({ teller: akTeller(), mod: 'oto' });
+      canli.anahtar = akBam() + akort.sistem; canli.sonuc = []; canli.sonSes = -1e9; canli.acik = true;
+      $('caTel').textContent = $('caCent').textContent = '—'; $('caCent').className = ''; $('caIbre').style.left = '50%';
+      caTellerCiz(); caDugme(); caYaz('Dinliyor. Boş bir tel çal.');
+      canli.zaman = setInterval(caOlc, 50);
+    }catch(e){ $('caIpucu').textContent = 'Mikrofon açılamadı (' + (e.name || e.message) + '). Tarayıcının mikrofon iznini ver, sonra Aç.'; }
+    finally{ caAciliyor = false; }
+  }
+  function caKapat(){
+    clearInterval(canli.zaman); canli.acik = false;
+    try{ canli.src.disconnect(); }catch(e){}
+    mikBirak(); caDugme();
+    $('canliAkort').classList.add('sessiz'); $('caIpucu').textContent = 'Kapalı. Mikrofon bu cihaz için dinlenmiyor.';
+  }
+  $('caAc').onclick = () => {
+    if (canli.acik) caKapat(); else caBasla();
+    try { localStorage.setItem('canliAkort', canli.acik || caAciliyor ? 'acik' : 'kapali'); } catch (e) {}
+  };
+  $('caBuyut').onclick = () => akortAc();
+  $('caTeller').onclick = e => {
+    const b = e.target.closest('[data-i]'); if (!b || recording) return;
+    ensureCtx(); pluck(canli.iz.teller[+b.dataset.i].hz, ctx.currentTime + 0.03, 2, ctx.destination, false);
+  };
+  // İzin daha önce verildiyse sayfa açılınca kendiliğinden başlar; verilmediyse izin penceresi sormadan "Aç" bekler.
+  (async () => {
+    try{
+      if (localStorage.getItem('canliAkort') === 'kapali') return;
+      if ((await navigator.permissions.query({ name: 'microphone' })).state === 'granted') caBasla();
+    }catch(e){}
+  })();
+  window.addEventListener('pointerdown', () => { if (canli.acik && ctx.state === 'suspended') ctx.resume(); }, true);
 
   // ---------- Metronom + çalışma temposu (kademeli BPM) ----------
   const BPM_LIST = [40, 50, 60, 70, 80, 90, 100];
@@ -2219,7 +2368,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     src.connect(f).connect(g).connect(dest);
     const end = t0 + Math.max(0.06, dur * 0.96);
     g.gain.setTargetAtTime(0, end - 0.02, 0.015);
-    src.start(t0); src.stop(end + 0.1);
+    src.start(t0); src.stop(end + 0.1); sesNot(t0, end, dest);
   }
   // Tel tınlaması (2026-12-24): gerçek udda nota bitince ses kesilmez. Tel, (1) aynı tel yeniden çalınınca,
   // (2) basılı perdede o parmak başka bir yere gidince (parmak kalkar), (3) susta (sağ el susturur) ya da
@@ -2252,6 +2401,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     src.connect(f).connect(g).connect(dest);
     const end = t0 + sure;
     g.gain.setTargetAtTime(0, end, 0.03);
+    sesNot(t0, end, dest);
     src.start(t0); src.stop(Math.min(end + 0.25, t0 + buf.duration / rate + 0.01));
   }
   // Eserin i. notasını çalar: ud sesinde tel tınlamasıyla, diğer seste eskisi gibi.
@@ -2262,6 +2412,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   }
   function tone(freq, t0, dur, dest){
     if (udMu()) return pluck(freq, t0, dur, dest);
+    sesNot(t0, t0 + dur, dest);
 
     const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     o1.type = 'triangle'; o2.type = 'sine';

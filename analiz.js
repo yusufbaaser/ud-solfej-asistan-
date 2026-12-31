@@ -224,6 +224,8 @@
     pencere: 0.25,      // medyan penceresi (sn)
     yayilimMax: 8,      // pencere içi yayılım bunun altındaysa ölçüm kararlı (cent)
     tol: 3, bekle: 0.5,   // bekle: akortta toplam kalma süresi; vuruşlar arası sessizlik sayacı sıfırlamaz
+    bosTel: 70,         // sürekli açık cihaz: boş tele bundan uzak ses (cent) perdeye basılı notadır; ilk perde ~90 cent
+    ustEsik: 0.15,      // periyodun 1/2–1/4'ü bundan iyi uyuyorsa ses arama aralığının üstünde (gerçek boş telde ≥ 0,29 ölçüldü)
     belirsiz: 230,      // otomatik modda en yakın tele bundan uzaksa "hangi tel, emin değilim"
   };
   const AKORT_SIRA = [2, 1, 0, 3, 4, 5];       // önce Dügâh (La, referans tel), sonra diğerleri
@@ -274,6 +276,10 @@
     const ince = pay > 0 ? best + (s0 - s2) / pay : best;   // parabol tepesi (minimumda pay > 0)
     return { freq: sr / ince, prob, alt };
   }
+
+  // Sürekli açık cihaz için: okunan ses boş bir telin sesi mi? Tiz perdeler arama aralığının dışında kalıp bir oktav
+  // alttan okunur (440 Hz → 220 = boş Re teli); `alt` bunu ele verir.
+  const bosTelMi = (cent, alt) => Math.abs(cent) <= AKORT.bosTel && !(alt && Math.min(...alt) < AKORT.ustEsik);
 
   // Tek akort çerçevesi: { rms, freq (0 = yok), prob }. Sessizlikte YIN hiç çalıştırılmaz.
   function akortCerceve(buf, sr, fMin, fMax) {
@@ -374,8 +380,8 @@
   // =====================================================================================
   // ---------- İcra değerlendirmesi, 2. sürüm: ham ses → vuruş + perde → hizalama ----------
   // =====================================================================================
-  // Öğrencinin seçebildiği hata payı (koma). Rahat bile 4 komanın altında: bakiye aralığı 4 koma, daha genişi komşu perdeyi doğru sayar.
-  const HATA_PAYI = { rahat: { tam: 1.5, yeter: 3.5 }, orta: { tam: ESIK.tam, yeter: ESIK.yeter }, hassas: { tam: 0.7, yeter: 1.5 } };
+  // Öğrencinin seçebildiği hata payı (koma)
+  const HATA_PAYI = { orta: { tam: ESIK.tam, yeter: ESIK.yeter }, hassas: { tam: 0.7, yeter: 1.5 } };
   const ICRA = {
     perdeAdim: 0.010, perdePencere: 0.064, fMin: 60, fMax: 1000, probMin: 0.7,
     altEsik: 0.4,               // periyodun 1/2, 1/3, 1/4'ü bundan iyi uyuyorsa o perde de adaydır
@@ -563,7 +569,7 @@
     yinDetect, hzKoma, CERCEVE, cerceveOlc, segmentle, komaFark, ESIK, degerlendir,
     USUL_OLCU, usulOlcuDegeri, pedagojikOlcu, olcuSinirlari,
     BOLAHENK, BAM_SECENEK, akortTelleri, centFark, AKORT, AKORT_SIRA,
-    akortYin, akortCerceve, AkortIzleyici,
+    akortYin, akortCerceve, bosTelMi, AkortIzleyici,
     HATA_PAYI, ICRA, vurusBul, perdeIzi, notalaraBol, hizala, icraDegerlendir,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Analiz;
