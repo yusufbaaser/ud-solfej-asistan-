@@ -395,8 +395,9 @@
   // =====================================================================================
   // ---------- İcra değerlendirmesi, 2. sürüm: ham ses → vuruş + perde → hizalama ----------
   // =====================================================================================
-  // Öğrencinin seçebildiği hata payı (koma)
-  const HATA_PAYI = { orta: { tam: ESIK.tam, yeter: ESIK.yeter }, hassas: { tam: 0.7, yeter: 1.5 } };
+  // Öğrencinin seçebildiği hata payı (koma). Kusursuz: 53 koma sisteminin en küçük adımı; altına inilmez, çünkü
+  // gürültülü odada ölçümün kendisi 0,5 komaya kadar oynayabilir.
+  const HATA_PAYI = { orta: { tam: ESIK.tam, yeter: ESIK.yeter }, hassas: { tam: 0.7, yeter: 1.5 }, kusursuz: { tam: 0.5, yeter: 1 } };
   const ICRA = {
     perdeAdim: 0.010, perdePencere: 0.064, fMin: 60, fMax: 1000, probMin: 0.7,
     altEsik: 0.4,               // periyodun 1/2, 1/3, 1/4'ü bundan iyi uyuyorsa o perde de adaydır
