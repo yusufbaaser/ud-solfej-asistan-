@@ -2232,13 +2232,14 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     const sap = sonuc.notalar.filter(r => r.sapma != null).map(r => r.sapma).sort((a, b) => a - b), orta = sap[sap.length >> 1];
     const akortKaymis = sap.length >= 4 && Math.abs(orta) > 0.8 && sap.filter(s => Math.abs(s - orta) < 0.6).length >= sap.length * 0.75;
     if (akortKaymis) html += `<div class="rNear" style="margin-top:6px">Notaların neredeyse hepsi aynı miktarda (${Math.abs(orta).toFixed(1)} koma) ${orta > 0 ? 'tiz' : 'pes'}. Udun akordu kaymış olabilir; 🎻 Akort ile bak.</div>`;
-    if (sonuc.basarili){
+    const atlanan = sonuc.notalar.filter(r => r.durum === 'yok').length;
+    if (sonuc.basarili && !atlanan){
       const idx = BPM_LIST.indexOf(bpm);
       html += idx < BPM_LIST.length - 1
         ? `<div class="rOk" style="margin-top:8px">👏 Güzel! Bir üst tempoya geç: <b>${BPM_LIST[idx + 1]} BPM</b>.</div>`
         : `<div class="rOk" style="margin-top:8px">👏 En yüksek tempoda da başardın!</div>`;
     } else {
-      html += `<div class="rNear" style="margin-top:8px">Aynı tempoda biraz daha çalış, sonra tekrar dene.</div>`;
+      html += `<div class="rNear" style="margin-top:8px">${sonuc.basarili ? `Perdelerin iyi, ama ${atlanan} nota çalınmadı. Aynı tempoda eksiksiz çal, sonra hızlan.` : 'Aynı tempoda biraz daha çalış, sonra tekrar dene.'}</div>`;
     }
     if (!akort.yapildi && !akortKaymis) html += `<div class="muted" style="margin-top:6px">İpucu: bu oturumda akort yapılmadı. Ud akortsuzsa doğru bastığın perdeler de kaymış görünür; önce 🎻 Akort.</div>`;
     sonucGoster(html, 'Değerlendirme hazır.');
