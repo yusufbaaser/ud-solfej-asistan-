@@ -374,6 +374,8 @@
   // =====================================================================================
   // ---------- İcra değerlendirmesi, 2. sürüm: ham ses → vuruş + perde → hizalama ----------
   // =====================================================================================
+  // Öğrencinin seçebildiği hata payı (koma). Rahat bile 4 komanın altında: bakiye aralığı 4 koma, daha genişi komşu perdeyi doğru sayar.
+  const HATA_PAYI = { rahat: { tam: 1.5, yeter: 3.5 }, orta: { tam: ESIK.tam, yeter: ESIK.yeter }, hassas: { tam: 0.7, yeter: 1.5 } };
   const ICRA = {
     perdeAdim: 0.010, perdePencere: 0.064, fMin: 60, fMax: 1000, probMin: 0.7,
     altEsik: 0.4,               // periyodun 1/2, 1/3, 1/4'ü bundan iyi uyuyorsa o perde de adaydır
@@ -520,7 +522,7 @@
 
   // x: ham kayıt (Float32Array), hedef: [{ koma (duyulan perde), t (ölçü başından, sn), sure }].
   // Dönüş degerlendir() ile aynı alanlar + nota başına zaman (sn, + geç), durum 'oktav', fazla, tempo, oktavKay.
-  function icraDegerlendir(x, sr, hedef) {
+  function icraDegerlendir(x, sr, hedef, pay = HATA_PAYI.orta) {
     const cal = notalaraBol(x, sr), n = hedef.length;
     let en = null;
     if (cal.length && n) {
@@ -544,7 +546,7 @@
       const i = en ? en.es[j] : -1; if (i < 0) return { durum: 'yok', sapma: null, zaman: null };
       const ham = perdeFarki(cal[i], h.koma + en.oktavKay), sapma = komaFark(ham, 0), a = Math.abs(sapma);
       const oktav = Math.round((ham - sapma) / 53);
-      const durum = a >= ESIK.yeter ? 'kotu' : oktav ? 'oktav' : a < ESIK.tam ? 'tam' : 'yakin';
+      const durum = a >= pay.yeter ? 'kotu' : oktav ? 'oktav' : a < pay.tam ? 'tam' : 'yakin';
       if (durum === 'tam' || durum === 'yakin') yeterli++;
       return { durum, sapma, oktav, zaman: cal[i].t0 - en.kay - en.olcek * h.t };
     });
@@ -562,7 +564,7 @@
     USUL_OLCU, usulOlcuDegeri, pedagojikOlcu, olcuSinirlari,
     BOLAHENK, BAM_SECENEK, akortTelleri, centFark, AKORT, AKORT_SIRA,
     akortYin, akortCerceve, AkortIzleyici,
-    ICRA, vurusBul, perdeIzi, notalaraBol, hizala, icraDegerlendir,
+    HATA_PAYI, ICRA, vurusBul, perdeIzi, notalaraBol, hizala, icraDegerlendir,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Analiz;
   else kok.Analiz = Analiz;

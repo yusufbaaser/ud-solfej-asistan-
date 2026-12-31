@@ -415,6 +415,15 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
         <button id="olcuDinle">🔊 Ölçüyü dinle</button>
         <button id="recBtn">🔴 Kaydet ve değerlendir</button>
       </div>
+      <div class="row">
+        <label for="paySel">Hata payı</label>
+        <select id="paySel">
+          <option value="rahat">Rahat (3,5 koma)</option>
+          <option value="orta" selected>Orta (2,5 koma)</option>
+          <option value="hassas">Hassas (1,5 koma)</option>
+        </select>
+        <span class="muted" style="font-size:12px">Perde bundan fazla kayarsa kırmızı olur. Değiştirince son kaydın yeniden değerlendirilir.</span>
+      </div>
       <p id="recStatus" class="muted">Ölçüyü seç, dinle, sonra metronoma uyarak çal; perdelerini değerlendireyim.</p>
       <div id="recResult" hidden></div>
       <div class="row">
@@ -2055,7 +2064,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
       sonucGoster(`<div style="font-weight:700;margin-bottom:4px">Çaldığın perdeler:</div><table>${rows}</table><div class="muted" style="margin-top:6px">Perde doğruluğu için listeden bir eser ve ölçü seç.</div>`, 'Hazır.'); return;
     }
     // Kayıt udun gerçek sesini içerir; hedefler de ona çevrilir (Bolahenk: yazılış − 75 koma)
-    const sonuc = Analiz.icraDegerlendir(x, sr, hedef.map(n => ({ koma: komaOf(n) + Analiz.BOLAHENK, t: n.t - olcu[0].t, sure: n.dur })));
+    const sonuc = Analiz.icraDegerlendir(x, sr, hedef.map(n => ({ koma: komaOf(n) + Analiz.BOLAHENK, t: n.t - olcu[0].t, sure: n.dur })), Analiz.HATA_PAYI[$('paySel').value]);
     if (!sonuc.segs.length){ sonucGoster('<div class="muted">Ses algılanamadı. Mikrofona daha yakın, net çal.</div>', ''); return; }
     const SINIF = { tam: 'rOk', yakin: 'rNear', oktav: 'rNear', kotu: 'rBad', yok: 'rBad' };
     let rows = '', zamansiz = 0;
@@ -2085,6 +2094,11 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     if (!akort.yapildi && !akortKaymis) html += `<div class="muted" style="margin-top:6px">İpucu: bu oturumda akort yapılmadı. Ud akortsuzsa doğru bastığın perdeler de kaymış görünür; önce 🎻 Akort.</div>`;
     sonucGoster(html, 'Değerlendirme hazır.');
   }
+  try { const p = localStorage.getItem('hataPayi'); if (Object.hasOwn(Analiz.HATA_PAYI, p)) $('paySel').value = p; } catch (e) {}
+  $('paySel').onchange = () => {
+    try { localStorage.setItem('hataPayi', $('paySel').value); } catch (e) {}
+    if (sonKayit && !recording && !$('recResult').hidden) analizEt();
+  };
   $('recBtn').onclick = () => recording ? recBitir() : recBasla();
   // Dinlenecek / kaydedilecek ölçü. Öğren moduyla ortak: oradan çıkınca kalınan ölçü seçili gelir.
   let seciliOlcu = 0;
