@@ -1,6 +1,6 @@
 # Değerlendirme ölçümü: v2_gercek_tini
 
-Üretim: `node test/olc.js --ad v2_gercek_tini --tini kayit --isci 2` · tohum 2026 · 630 senaryo · 362 sn · 2200 SymbTr eseri
+Üretim: `node test/olc.js --ad v2_gercek_tini --tini kayit --isci 2` · tohum 2026 · 630 senaryo · 222 sn · 2200 SymbTr eseri
 
 Ölçülen sistem: `icraDegerlendir` (ham ses, vuruş tespiti, toleranslı hizalama). Sinyaller sentetiktir (test/sentez.js):
 bu ölçüm değerlendirme **mantığını** sınar; gerçek ud kayıtlarıyla doğrulanmadıkça akustik sağlamlık iddiası taşımaz.
@@ -15,7 +15,7 @@ bu ölçüm değerlendirme **mantığını** sınar; gerçek ud kayıtlarıyla d
 | Kusursuz çalışta en az bir yanlış alarm | 0% | 17% | 30% |
 | Perde hatası yakalama | 100% | 99% | 96% |
 | Oktav hatası yakalama | 77% | 63% | 80% |
-| Atlanan nota yakalama (doğru notada) | 100% | 94% | 87% |
+| Atlanan nota yakalama (doğru notada) | 100% | 98% | 91% |
 | Atlama/fazla sonrası doğru notalarda alarm | 0% | 1% | 6% |
 | **Uyarı kesinliği** (kırmızıların gerçekten hatalı notada olanı) | 96% | 80% | 62% |
 | Fazla nota yakalama (senaryo) | 80% | 79% | 59% |
@@ -56,11 +56,11 @@ Yalnız perdesi doğru çalınan senaryolar (temiz + zaman). "Tekrarlı": ölç�
 |---|---|---|---|---|---|---|
 | temiz | 100% | 89% | 84% | 0% | 3% | 5% |
 | perde | 99% | 92% | 88% | 0% | 4% | 7% |
-| oktav | 96% | 92% | 92% | 0% | 0% | 2% |
-| atlama | 100% | 94% | 84% | 0% | 1% | 8% |
+| oktav | 96% | 91% | 92% | 0% | 0% | 2% |
+| atlama | 100% | 94% | 85% | 0% | 1% | 8% |
 | fazla | 98% | 91% | 86% | 0% | 3% | 5% |
 | zaman | 98% | 90% | 87% | 1% | 2% | 4% |
-| karisik | 98% | 94% | 89% | 0% | 1% | 6% |
+| karisik | 98% | 95% | 89% | 0% | 1% | 6% |
 
 ## Tanımlar
 

@@ -121,7 +121,7 @@ Aynı ses kümesinde eski (v1) ve yeni yöntem:
 | v2, gerçek ud kaydı, tohum 777 | 2% | 93% | 78% | 7% | 86% | 53% |
 
 "Gerçek ud kaydı": notalar index.html'deki CC0 ud kayıtlarından (`ud_tini/kayit_coz.js`, sonra `olc.js --tini kayit`);
-icra, oda ve gürültü yine benzetimdir. İlk gerçek kayıtlar (tek öğrenci, tek ölçü, 5 kayıt) `sonuclar/ispat_gercek.md` içinde.
+icra, oda ve gürültü yine benzetimdir. İlk gerçek kayıtlar (tek öğrenci, tek ölçü, 7 kayıt; ikisi bilerek hatalı) `sonuclar/ispat_gercek.md` içinde.
 Eşikler tohum 2026 ile ayarlandı; 777 yalnız kontrol içindir (oktav düzeltmesi yapılırken 777'ye bakılmadı).
 
 2026-12-31: gerçek kayda iki pes nota daha eklendi (77,8 ve 103,8 Hz) ve v2 kümeleri yeniden ölçüldü. Bu notalar akort aletinde

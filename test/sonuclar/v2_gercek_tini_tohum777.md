@@ -1,6 +1,6 @@
 # Değerlendirme ölçümü: v2_gercek_tini_tohum777
 
-Üretim: `node test/olc.js --ad v2_gercek_tini_tohum777 --tini kayit --tohum 777 --isci 2` · tohum 777 · 630 senaryo · 359 sn · 2200 SymbTr eseri
+Üretim: `node test/olc.js --ad v2_gercek_tini_tohum777 --tini kayit --tohum 777 --isci 2` · tohum 777 · 630 senaryo · 219 sn · 2200 SymbTr eseri
 
 Ölçülen sistem: `icraDegerlendir` (ham ses, vuruş tespiti, toleranslı hizalama). Sinyaller sentetiktir (test/sentez.js):
 bu ölçüm değerlendirme **mantığını** sınar; gerçek ud kayıtlarıyla doğrulanmadıkça akustik sağlamlık iddiası taşımaz.
@@ -15,7 +15,7 @@ bu ölçüm değerlendirme **mantığını** sınar; gerçek ud kayıtlarıyla d
 | Kusursuz çalışta en az bir yanlış alarm | 3% | 10% | 17% |
 | Perde hatası yakalama | 96% | 99% | 88% |
 | Oktav hatası yakalama | 83% | 67% | 60% |
-| Atlanan nota yakalama (doğru notada) | 98% | 94% | 95% |
+| Atlanan nota yakalama (doğru notada) | 98% | 98% | 95% |
 | Atlama/fazla sonrası doğru notalarda alarm | 0% | 2% | 9% |
 | **Uyarı kesinliği** (kırmızıların gerçekten hatalı notada olanı) | 92% | 78% | 53% |
 | Fazla nota yakalama (senaryo) | 75% | 64% | 63% |
@@ -55,7 +55,7 @@ Yalnız perdesi doğru çalınan senaryolar (temiz + zaman). "Tekrarlı": ölç�
 | Tip | ideal: doğru rapor | gercekci: doğru rapor | zor: doğru rapor | ideal: yanlış alarm | gercekci: yanlış alarm | zor: yanlış alarm |
 |---|---|---|---|---|---|---|
 | temiz | 99% | 96% | 90% | 0% | 2% | 3% |
-| perde | 99% | 93% | 83% | 1% | 2% | 11% |
+| perde | 99% | 93% | 84% | 1% | 2% | 11% |
 | oktav | 97% | 90% | 81% | 1% | 2% | 5% |
 | atlama | 99% | 97% | 90% | 0% | 0% | 5% |
 | fazla | 99% | 91% | 82% | 0% | 3% | 10% |

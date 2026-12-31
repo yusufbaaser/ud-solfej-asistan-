@@ -409,6 +409,7 @@
     zamanOlcek: 0.2, zamanTavan: 1.5, perdeOlcek: 5,
     olcekler: [1, 0.92, 1.08, 0.85, 1.17, 0.74, 1.3, 1.5, 1.75, 2],   // öğrencinin temposu / metronom (süre oranı); acemi çok yavaşlayabilir
     olcekBedel: 2.5, olcekKazanc: 0.5, tikSure: 0.2,
+    tinlamaUzak: 4,             // koma
     ritimEsik: 0.06,            // bundan büyük zaman sapması "erken/geç" sayılır (sn)
   };
   // Yerinde karmaşık FFT (radix-2)
@@ -581,8 +582,13 @@
     let yeterli = 0;
     const notalar = hedef.map((h, j) => {
       const i = en ? en.es[j] : -1; if (i < 0) return { durum: 'yok', sapma: null, zaman: null };
-      const ham = perdeFarki(cal[i], h.koma + en.oktavKay), sapma = komaFark(ham, 0), a = Math.abs(sapma);
+      // Nota aynı perdede parçalara bölünmüşse perdesi en uzun parçadan okunur (vuruş anındaki kısa parça dalgalıdır)
+      let ses = cal[i]; const sonraki = en.es.slice(j + 1).find(q => q >= 0) ?? cal.length;
+      for (let q = i + 1; q < sonraki && Math.abs(cal[q].koma - cal[i].koma) < 1; q++) if (cal[q].t1 - cal[q].t0 > ses.t1 - ses.t0) ses = cal[q];
+      const ham = perdeFarki(ses, h.koma + en.oktavKay), sapma = komaFark(ham, 0), a = Math.abs(sapma);
       const oktav = Math.round((ham - sapma) / 53);
+      // Yeni vuruş yok, perde hedeften uzak ve daha önce çalınan bir sesle aynı: nota atlanmış, eski tel hâlâ tınlıyor
+      if (a > ICRA.tinlamaUzak && cal[i].guc === 0 && cal.slice(0, i).some(c => Math.abs(c.koma - cal[i].koma) < 1)) return { durum: 'yok', sapma: null, zaman: null };
       const durum = a >= pay.yeter ? 'kotu' : oktav ? 'oktav' : a < pay.tam ? 'tam' : 'yakin';
       if (durum === 'tam' || durum === 'yakin') yeterli++;
       // Kayıt başladığında zaten çalan notanın girişi duyulmamıştır: zamanı bilinmez
