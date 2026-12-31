@@ -186,4 +186,4 @@ genişletildi) ve metronom tıkı nota sanılıyordu (`tikMi`). Bedeli: ritim ha
 
 - Doğru dizi hatasız geçti 192/192; 4 koma kaydırılan nota 192/192, atlanan nota 192/192 doğru yerde bulundu; yanlış kırmızı 0/5568.
 - Ters sınama: hedefin yerine kararı aynı başka makamın dizisi çalındı (14 çift): hiçbiri hatasız geçmedi, ayrılan 30 perdenin 30'u yakalandı.
-- Neden eserden kolay: notalar eşit süreli, tekrarsız ve sıralı. Gerçek öğrenci kaydıyla henüz sınanmadı.
+- Neden eserden kolay: notalar eşit süreli, tekrarsız ve sıralı. Gerçek kayıt: 1 (Hüseynî çıkıcı, 80 BPM, 2026-12-31): 8 notanın 7si yeterli, Segâh 2,0 koma pes, Eviç "çalınmadı" (o anda yalnız ~0,1 sn, komşularından ~10 dB zayıf bir ses var).

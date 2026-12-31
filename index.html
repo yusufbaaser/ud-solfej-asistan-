@@ -2276,10 +2276,24 @@ body.etut:not(.fs) #tabStrip{display:none}   /* dizi çalışırken eserin şeri
     for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i] * kazanc)) * 32767, true);
     return new Blob([v.buffer], { type: 'audio/wav' });
   }
+  // İndirilen kaydın içine de yazılır (WAV'ın yorum alanı, LIST/INFO/ICMT): dosyanın adı değişse de eser, adım ve tempo kaybolmaz.
+  const KAYIT_IM = 'ud-solfej:';
+  function wavBilgiEkle(blob, bilgi){
+    let m = KAYIT_IM + bilgi + '\0'; if (m.length % 2) m += '\0';
+    const v = new DataView(new ArrayBuffer(20 + m.length)), yaz = (o, z) => { for (let i = 0; i < z.length; i++) v.setUint8(o + i, z.charCodeAt(i) & 127); };
+    yaz(0, 'LIST'); v.setUint32(4, 12 + m.length, true); yaz(8, 'INFOICMT'); v.setUint32(16, m.length, true); yaz(20, m);
+    const boy = new DataView(new ArrayBuffer(4)); boy.setUint32(0, blob.size + v.byteLength - 8, true);
+    return new Blob([blob.slice(0, 4), boy.buffer, blob.slice(8), v.buffer], { type: 'audio/wav' });
+  }
+  function wavBilgiOku(tampon){
+    const son = String.fromCharCode(...new Uint8Array(tampon.slice(-300))), i = son.lastIndexOf(KAYIT_IM);
+    return i < 0 ? '' : son.slice(i + KAYIT_IM.length).split('\0')[0];
+  }
   function kayitIndir(){
     const { x, sr, bpm, olcu, serbest, eser, dizi } = sonKayit;
-    const a = document.createElement('a'), url = URL.createObjectURL(wavBlob(x, sr));
-    a.href = url; a.download = serbest ? 'ud-kaydi_serbest.wav' : `ud-kaydi_${eser ? eser + '_' : ''}${dizi ? 'dizi' + dizi : 'olcu' + olcu}_${bpm}bpm.wav`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    const ad = serbest ? 'ud-kaydi_serbest' : `ud-kaydi_${eser ? eser + '_' : ''}${dizi ? 'dizi' + dizi : 'olcu' + olcu}_${bpm}bpm`;
+    const a = document.createElement('a'), url = URL.createObjectURL(wavBilgiEkle(wavBlob(x, sr), ad));
+    a.href = url; a.download = ad + '.wav'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
   // Öğrenci kendini dinlesin. Sessiz kayıt dinlerken yükseltilir (en çok 10 kat); indirilen dosya ham kalır.
   const kayitTepe = () => sonKayit.x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
@@ -2305,11 +2319,14 @@ body.etut:not(.fs) #tabStrip{display:none}   /* dizi çalışırken eserin şeri
   async function dosyadanDegerlendir(dosya){
     if (recording || recHazirlaniyor) return;
     const uyar = m => { dinletKapat(); $('recResult').hidden = true; $('recStatus').textContent = m; };
-    let ses;
-    try{ ses = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await dosya.arrayBuffer()); }
+    let ses, bilgi = '';
+    try{
+      const tampon = await dosya.arrayBuffer(); bilgi = wavBilgiOku(tampon);
+      ses = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(tampon);
+    }
     catch(e){ uyar('Bu dosya açılamadı. WAV, MP3 ya da OGG ses dosyası seç.'); return; }
     if (ses.duration > 60){ uyar('Kayıt çok uzun. Tek ölçülük, en çok 60 saniyelik bir kayıt seç.'); return; }
-    const ad = dosya.name.match(/^ud-kaydi_(?:(.+)_)?(olcu|dizi)(\d+)_(\d+)bpm/);
+    const kalip = /^ud-kaydi_(?:(.+)_)?(olcu|dizi)(\d+)_(\d+)bpm/, ad = bilgi.match(kalip) || dosya.name.match(kalip);
     if (ad){
       const f = ad[1] && files.find(f => f.file.name.split('--')[3] === ad[1]);
       if (f && f !== current) await loadPiece(f);
@@ -2321,7 +2338,7 @@ body.etut:not(.fs) #tabStrip{display:none}   /* dizi çalışırken eserin şeri
     updateStrip(measures[seciliOlcu]);
     const x = new Float32Array(ses.length);
     for (let c = 0; c < ses.numberOfChannels; c++) ses.getChannelData(c).forEach((v, i) => { x[i] += v / ses.numberOfChannels; });
-    sonKayit = { x, sr: ses.sampleRate, bpm: siraBpm, olcu: seciliOlcu + 1, notlar: hedefOlcu().map(n => ({ ...n })), serbest: false, eser: eserKisa(), dizi: etut ? etutIdx + 1 : 0, dosya: true };
+    sonKayit = { x, sr: ses.sampleRate, bpm: siraBpm, olcu: seciliOlcu + 1, notlar: hedefOlcu().map(n => ({ ...n })), serbest: false, eser: eserKisa(), dizi: etut ? etutIdx + 1 : 0, dosya: true, bilgisiz: !ad };
     $('recStatus').textContent = 'Değerlendiriliyor…';
     setTimeout(analizEt, 30);
   }
@@ -2370,7 +2387,7 @@ body.etut:not(.fs) #tabStrip{display:none}   /* dizi çalışırken eserin şeri
     const bas = iyi === hedef.length ? '👏 Bütün notaların yerinde.' : iyi >= hedef.length / 2 ? `👍 ${hedef.length} notadan ${iyi} tanesi yerinde.`
       : iyi ? `${hedef.length} notadan ${iyi} tanesi oturdu, gerisi çalıştıkça gelir.` : 'Bu kayıtta notaları eşleştiremedim. Doğru eser ve ölçü seçili mi?';
     sonucGoster(`<div id="recOzet"><b>${bas}</b><br>${iyi ? oge.metin : (diziNo ? 'Diziyi' : 'Ölçüyü') + ' bir kez dinleyip yeniden dene.'}${dizTamam ? `<br><button id="etutIleri" class="primary">${diziNo < ETUTLER.length ? 'Sıradaki: ' + ETUTLER[diziNo] : 'Esere geç'} ▶</button>` : ''}</div><details id="recAyrinti"${acik ? ' open' : ''}><summary>Nota nota göster</summary>${html}</details>`,
-      `${sonKayit.dosya ? 'Kayıttan değerlendirildi' : 'Değerlendirme hazır'}: ${diziNo ? `${etut ? dizi.ad + ' dizisi' : 'makam dizisi'}, ${ETUTLER[diziNo - 1].toLocaleLowerCase('tr')}` : `${$('ttl').textContent}, ${sonKayit.olcu}. ölçü`}, ${bpm} BPM.`);
+      `${sonKayit.bilgisiz ? 'Dosyada tempo yazmıyor; ekrandaki seçime göre bakıldı. Kaydı başka tempoda yaptıysan önce onu seç, dosyayı yeniden yükle. ' : ''}${sonKayit.dosya ? 'Kayıttan değerlendirildi' : 'Değerlendirme hazır'}: ${diziNo ? `${etut ? dizi.ad + ' dizisi' : 'makam dizisi'}, ${ETUTLER[diziNo - 1].toLocaleLowerCase('tr')}` : `${$('ttl').textContent}, ${sonKayit.olcu}. ölçü`}, ${bpm} BPM.`);
     if (dizTamam) $('etutIleri').onclick = () => { if (diziNo < ETUTLER.length) olcuDegistir(1); else calisSecildi(false); };
   }
   // Öğrenciye tek öneri: en çok işe yarayacak olan. gec: üst tempoya hazır.
