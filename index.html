@@ -293,6 +293,25 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
 #recResult td:first-child{font-size:16px}
 #lyrics{font-size:18px}
 #lyrics span{padding:1px 0}
+#lyrics .bolumAdi{font-size:13px;color:var(--muted);margin-top:4px}
+#micBas{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#micPanel #micBas h2{margin:0}
+#adimlar{list-style:none;counter-reset:adim;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+#adimlar li{counter-increment:adim;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;align-content:space-between}
+#adimlar li::before{content:counter(adim);width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px}
+#adimlar small{color:var(--muted);font-size:12px}
+#adimlar button{flex:1 0 100%;justify-content:center;min-height:44px;font-weight:600}
+#recStatus:empty{display:none}
+#payRow{margin:12px 0 8px;font-size:13px;color:var(--muted)}
+#payRow select,#payRow .btn{width:auto;margin:0;font-size:13px;padding:6px 9px}
+/* Geniş ekran: çalışma bölümü klavyenin yanında, kaydırmadan görünür */
+@media (min-width:1420px){
+  header,main{max-width:1640px}
+  main{grid-template-columns:290px 1fr}
+  body:not(.fs) #player{display:grid;grid-template-columns:minmax(0,1fr) 372px;grid-template-rows:repeat(14,auto) 1fr;column-gap:18px;align-items:start}
+  body:not(.fs) #player>*{grid-column:1;min-width:0}
+  body:not(.fs) #player>#micPanel{grid-column:2;grid-row:1/-1;position:sticky;top:8px;margin:0;max-height:calc(100vh - 16px);overflow:auto}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:860px){
   .panel{padding:14px}
@@ -318,7 +337,6 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
 <body>
 <header>
   <h1>Ud ve Solfej Asistanı</h1>
-  <button id="akortBtn" title="Udunu akort et: tellere özel akort aleti (otomatik / elle, referans sesi)">🎻 Akort</button>
   <button id="udBtn">🪕 3D Ud</button>
 </header>
 <div id="fsBar">
@@ -447,45 +465,51 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     <p id="neckInfo" class="muted">▶ Çal'a bas; her notanın udda nerede ve hangi parmakla basıldığı burada görünür. Şeritte bir notaya tıklarsan oradan başlar.</p>
 
     <div id="micPanel">
-      <h2>Şimdi sen çal</h2>
-      <div class="row">
+      <div id="micBas">
+        <h2>Şimdi sen çal</h2>
         <div class="seg" id="olcuSec">
           <button id="olcuGeri" aria-label="Önceki ölçü">◀</button>
           <span id="olcuNo" aria-live="polite">Ölçü 1</span>
           <button id="olcuIleri" aria-label="Sonraki ölçü">▶</button>
         </div>
-        <button id="olcuDinle">🔊 Ölçüyü dinle</button>
-        <button id="serbestBtn" title="İstediğini çal, sonra dinle. Puan ve düzeltme yok.">🎙 Kendini kaydet</button>
-        <button id="recBtn" title="Metronomla seçili ölçüyü çal; perdeni ve ritmini değerlendireyim.">🔴 Kaydet ve değerlendir</button>
-        <label class="btn" title="Daha önce indirdiğin WAV kaydını seçili ölçüyle karşılaştırır; ud gerekmez.">📂 Kayıttan değerlendir<input id="kayitSec" type="file" accept="audio/*,.wav"></label>
       </div>
-      <div class="row">
-        <label for="paySel" style="font-size:13px" class="muted">Hata payı</label>
-        <select id="paySel" style="width:auto;margin:0">
+      <ol id="adimlar">
+        <li><b>Dinle</b>
+          <button id="olcuDinle">🔊 Ölçüyü dinle</button></li>
+        <li><b>Çalış</b> <small>yalnız sen dinlersin, puan yok</small>
+          <button id="serbestBtn" title="İstediğini çal, sonra dinle. Puan ve düzeltme yok.">🎙 Kendini kaydet</button></li>
+        <li><b>Hazırsan değerlendir</b>
+          <button id="recBtn" class="primary" title="Metronomla seçili ölçüyü çal; perdeni ve ritmini değerlendireyim.">🔴 Kaydet ve değerlendir</button></li>
+      </ol>
+      <p id="recStatus" class="muted" role="status"></p>
+      <div id="recResult" hidden></div>
+      <div class="row" id="payRow">
+        <label for="paySel" title="Perde bundan fazla kayarsa kırmızı olur. Değiştirince son kaydın yeniden değerlendirilir.">Hata payı</label>
+        <select id="paySel" title="Perde bundan fazla kayarsa kırmızı olur. Değiştirince son kaydın yeniden değerlendirilir.">
           <option value="orta" selected>Orta (2,5 koma)</option>
           <option value="hassas">Hassas (1,5 koma)</option>
           <option value="kusursuz">Kusursuz (1 koma)</option>
         </select>
-        <span class="muted" style="font-size:12px">Perde bundan fazla kayarsa kırmızı olur. Değiştirince son kaydın yeniden değerlendirilir.</span>
+        <label class="btn" title="Daha önce indirdiğin WAV kaydını seçili ölçüyle karşılaştırır; ud gerekmez.">📂 Kayıttan değerlendir<input id="kayitSec" type="file" accept="audio/*,.wav"></label>
       </div>
-      <p id="recStatus" class="muted">Önce rahatça çalış: <b>Kendini kaydet</b> yalnız dinlemen içindir, puan vermez. Hazır olunca <b>Kaydet ve değerlendir</b>.</p>
-      <div id="recResult" hidden></div>
-      <div class="row">
-        <button id="akortBtn2" title="Kayıttan önce udunu akort et">🎻 Udu akort et</button>
-        <button id="micBtn">🎤 Mikrofonla perde</button>
-        <span id="micStatus" class="muted" style="font-size:12px">Çaldığın ya da söylediğin sesin perdesini canlı gösterir.</span>
-      </div>
-      <div id="micView" hidden>
-        <div id="micHz">— Hz</div>
-        <div id="micNote">—</div>
-        <div id="micMeter">
-          <span class="lbl" style="left:8px">pes</span>
-          <div class="mid"></div>
-          <div id="micNeedle"></div>
-          <span class="lbl" style="right:8px">tiz</span>
+      <details class="alt" id="perdeGor">
+        <summary>Çaldığım perdeyi canlı göster</summary>
+        <div class="row" style="margin-top:8px">
+          <button id="micBtn">🎤 Mikrofonla perde</button>
+          <span id="micStatus" class="muted" style="font-size:12px">Çaldığın ya da söylediğin sesin perdesini canlı gösterir.</span>
         </div>
-        <div id="micDev">—</div>
-      </div>
+        <div id="micView" hidden>
+          <div id="micHz">— Hz</div>
+          <div id="micNote">—</div>
+          <div id="micMeter">
+            <span class="lbl" style="left:8px">pes</span>
+            <div class="mid"></div>
+            <div id="micNeedle"></div>
+            <span class="lbl" style="right:8px">tiz</span>
+          </div>
+          <div id="micDev">—</div>
+        </div>
+      </details>
     </div>
 
     <details class="bolum" id="notaBolum" open hidden>
@@ -688,7 +712,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
       const k53 = +c[C.k53], kAE = +c[C.kAE];
       const pay = +c[C.pay] || 0, payda = +c[C.payda] || 1;
       const rest = !(k53 > 0);
-      notes.push({t, dur:ms/1000, durMs:ms/1000, rest, k53, kAE, pay, payda, name:trName(c[C.nAE]||c[C.n53]), soz:(c[C.soz]||'').trim(), sozSon:/\s$/.test(c[C.soz]||'')});
+      notes.push({t, dur:ms/1000, durMs:ms/1000, rest, k53, kAE, pay, payda, name:trName(c[C.nAE]||c[C.n53]), soz:(c[C.soz]||'').trim(), sozSon:/\s$/.test(c[C.soz]||''), sozSatir:/\s\s$/.test(c[C.soz]||'')});
       t += ms/1000;
     }
     uygulaTempo();   // süreleri seçili BPM'e göre ayarla (çalma/solfej/öğretim temposu)
@@ -778,7 +802,11 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   };
 
   function renderLyrics(){
-    $('lyrics').innerHTML = notes.map((n,i)=> n.soz && n.soz !== '.' ? `<span data-i="${i}">${escapeHtml(n.soz.replace(/_+$/, ''))}</span>${n.sozSon ? ' ' : ''}` : '').join('')
+    // Tümü büyük harf hece bölüm adıdır (ARANAĞME, SAZ): ayrı satırda soluk yazılır. Çift boşluk dize sonudur.
+    const bolum = z => /^[A-ZÇĞİÖŞÜÂ ]{3,}$/.test(z);
+    $('lyrics').innerHTML = notes.map((n,i)=> !n.soz || n.soz === '.' ? ''
+      : bolum(n.soz) ? `<div class="bolumAdi"><span data-i="${i}">${escapeHtml(n.soz[0] + n.soz.slice(1).toLocaleLowerCase('tr'))}</span></div>`
+      : `<span data-i="${i}">${escapeHtml(n.soz.replace(/_+$/, ''))}</span>${n.sozSatir ? '<br>' : n.sozSon ? ' ' : ''}`).join('')
       || '<span class="muted">Bu eserde güfte yok.</span>';
   }
   const escapeHtml = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1956,8 +1984,6 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     akort.src = null; akort.analyser = null;
     $('akortEkran').classList.remove('on');
   }
-  $('akortBtn').onclick = akortAc;
-  $('akortBtn2').onclick = akortAc;
   $('akKapat').onclick = akortKapat;
   // Akort açıkken klavye kısayolları (Öğren modu vb.) arkadaki ekrana gitmesin; Esc kapatır.
   window.addEventListener('keydown', e => {
@@ -2303,7 +2329,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
       oge.metin = idx < BPM_LIST.length - 1
         ? `Bir üst tempoya geçebilirsin: ${BPM_LIST[idx + 1]} BPM.` : 'En yüksek tempoda da başardın!';
     }
-    if (!akort.yapildi && !akortKaymis) html += `<div class="muted" style="margin-top:6px">İpucu: bu oturumda akort yapılmadı. Ud akortsuzsa doğru bastığın perdeler de kaymış görünür; önce 🎻 Akort.</div>`;
+    if (!akort.yapildi && !akortKaymis) html += `<div class="muted" style="margin-top:6px">İpucu: bu oturumda akort yapılmadı. Ud akortsuzsa doğru bastığın perdeler de kaymış görünür; önce akort cihazına bak.</div>`;
     // Önce tek cümlelik özet ve tek öneri; nota nota renkli döküm isteyene açılır (açık bırakıldıysa açık kalır)
     const acik = $('recAyrinti')?.open, iyi = sonuc.yeterli;
     const bas = iyi === hedef.length ? '👏 Bütün notaların yerinde.' : iyi >= hedef.length / 2 ? `👍 ${hedef.length} notadan ${iyi} tanesi yerinde.`

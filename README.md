@@ -60,7 +60,7 @@ Uygulamanın tamamı tek bir `index.html` dosyasındadır (HTML + CSS + JavaScri
 
 1. Uygulamayı tarayıcıda açın (canlı demo bağlantısı ya da `index.html`).
 2. Açılışta bir örnek eser hazır gelir; listeden başka bir eser seçin ya da **Kendi eserlerini yükle** ile SymbTr `.txt` dosyalarınızı açın.
-3. Udunuzu **🎻 Akort** ile akort edin (mikrofon izni gerekir).
+3. Udunuzu sayfadaki **🎻 Akort cihazı** ile akort edin (mikrofon izni gerekir).
 4. **▶ Çal** (ya da boşluk tuşu) ile dinleyin, tempo ve solfeji ayarlayın; **📚 Öğren** ile ölçü ölçü çalışın.
 5. **Şimdi sen çal** bölümünde ölçüyü seçip dinleyin, sonra **🔴 Kaydet ve değerlendir** ile çalın.
 
