@@ -179,3 +179,11 @@ Sürekli açık akort cihazının tel tanıması: `node test/canli.js`.
 Gerçek ud kayıtları: `node test/ispat/gercek.js <Praat.exe>` (WAV'lar `test/cikti/gercek/`, repoya girmez) → `sonuclar/ispat_gercek.md`.
 Bu kayıtlar iki hatayı gösterdi: öğrenci metronomun yarı hızında çalınca notalar yanlış eşleşiyordu (tempo araması 2 kat yavaşa
 genişletildi) ve metronom tıkı nota sanılıyordu (`tikMi`). Bedeli: ritim hatası yakalama sentetik kümede 2–7 puan düştü.
+
+## Makam dizisi etüdü (`node test/dizi.js`)
+
+8 makam × çıkıcı / inici / çıkıcı-inici, 50 ve 80 BPM, gerçekçi ve zor koşul, 576 yapay icra (~70 sn). Diziler `index.html`'den okunur.
+
+- Doğru dizi hatasız geçti 192/192; 4 koma kaydırılan nota 192/192, atlanan nota 192/192 doğru yerde bulundu; yanlış kırmızı 0/5568.
+- Ters sınama: hedefin yerine kararı aynı başka makamın dizisi çalındı (14 çift): hiçbiri hatasız geçmedi, ayrılan 30 perdenin 30'u yakalandı.
+- Neden eserden kolay: notalar eşit süreli, tekrarsız ve sıralı. Gerçek öğrenci kaydıyla henüz sınanmadı.

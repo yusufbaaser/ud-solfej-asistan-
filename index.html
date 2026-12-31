@@ -296,6 +296,14 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
 #lyrics .bolumAdi{font-size:13px;color:var(--muted);margin-top:4px}
 #micBas{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 #micPanel #micBas h2{margin:0}
+body.etut:not(.fs) #tabStrip{display:none}   /* dizi çalışırken eserin şeridi kafa karıştırmasın */
+#calisSec{display:flex;margin-bottom:12px}
+#calisSec[hidden],#etutNotalar[hidden]{display:none}
+#calisSec button{flex:1;justify-content:center;font-weight:600}
+#calisSec button.on{background:var(--accent-soft);color:var(--accent)}
+#etutNotalar{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+#etutNotalar button{flex:0 0 calc((100% - 28px)/8);flex-direction:column;align-items:center;gap:3px;min-width:0;padding:4px 0;font-size:13px;font-weight:600}
+#etutNotalar button.on{border-color:var(--accent);background:var(--accent-soft)}
 #adimlar{list-style:none;counter-reset:adim;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
 #adimlar li{counter-increment:adim;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;align-content:space-between}
 #adimlar li::before{content:counter(adim);width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px}
@@ -473,6 +481,11 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
           <button id="olcuIleri" aria-label="Sonraki ölçü">▶</button>
         </div>
       </div>
+      <div class="seg" id="calisSec" role="group" aria-label="Ne çalışacaksın" hidden>
+        <button id="calisDizi" aria-pressed="false" title="Esere geçmeden önce makamın seslerini çıkıcı ve inici çalış">1 · Makam dizisi</button>
+        <button id="calisEser" aria-pressed="true" title="Eseri ölçü ölçü çalış">2 · Eser</button>
+      </div>
+      <div id="etutNotalar" hidden></div>
       <ol id="adimlar">
         <li><b>Dinle</b>
           <button id="olcuDinle">🔊 Ölçüyü dinle</button></li>
@@ -542,7 +555,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     <details class="bolum">
       <summary>Makam dizisi çalış</summary>
       <div class="row neckCtl">
-        <label>Dizi <select id="dizSel"><option value="">— seç —</option><option value="hicaz">Hicaz</option><option value="rast">Rast</option><option value="ussak">Uşşak</option></select></label>
+        <label>Dizi <select id="dizSel"><option value="">— seç —</option></select></label>
         <button id="dizUp" disabled>▲ Çıkıcı çal</button>
         <button id="dizDown" disabled>▼ İnici çal</button>
       </div>
@@ -721,7 +734,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     $('ttl').textContent = f.eser || f.file.name;
     pickedSeq = selectFingers(notes);  // parmak/tel/pozisyon planı
     computeMeasures();  // ölçü sınırları (Öğren modunda 3× için)
-    olcuSec(0); dinletKapat(); $('recResult').hidden = true;
+    etutIdx = 0; olcuSec(0); calisModu(etut); dinletKapat(); $('recResult').hidden = true;
     drawRoll(-1); renderScale(); renderLyrics();
     renderStrip();  // karaoke parmak şeridi
     setNow(null);
@@ -997,23 +1010,38 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   }
 
   // ---------- makam dizileri (AEU, 53 koma; La4 = 305) ----------
-  // [koma, nota, perde adı]. Çıkış ve iniş ayrı; ikisinin birleşimi klavyede gösterilir.
+  // [koma, SymbTr nota adı, perde adı]. Çıkış ve iniş ayrı; ikisinin birleşimi klavyede gösterilir.
+  // Kaynak: TDV İslâm Ansiklopedisi makam maddeleri (İ. H. Özkan); SymbTr eserlerindeki perde dağılımıyla karşılaştırıldı.
+  // Segâh ve Hüzzam'ın tizinde Eviç'te hicaz yerine daha çok kullanılan Muhayyer'li biçim var.
   const P = {
-    rast:[296,'Sol4','Rast'], dugah:[305,'La4','Dügâh'], dikKurdi:[310,'Si♭4','Dik Kürdî'], segah:[313,'Si♭4','Segâh'],
-    cargah:[318,'Do5','Çârgâh'], hicaz:[322,'Do#5','Hicaz'], neva:[327,'Re5','Nevâ'], huseyni:[336,'Mi5','Hüseynî'],
-    acem:[340,'Fa5','Acem'], evic:[344,'Fa#5','Eviç'], gerdaniye:[349,'Sol5','Gerdâniye'], muhayyer:[358,'La5','Muhayyer'],
+    rast:[296,'G4','Rast'], nimZirgule:[300,'A4b5','Nîm Zirgüle'], dugah:[305,'A4','Dügâh'], kurdi:[309,'B4b5','Kürdî'],
+    dikKurdi:[310,'B4b4','Dik Kürdî'], segah:[313,'B4b1','Segâh'], cargah:[318,'C5','Çârgâh'], hicaz:[322,'C5#4','Hicaz'],
+    neva:[327,'D5','Nevâ'], nimHisar:[331,'E5b5','Nîm Hisâr'], hisar:[332,'E5b4','Hisâr'], dikHisar:[335,'E5b1','Dik Hisâr'],
+    huseyni:[336,'E5','Hüseynî'], acem:[340,'F5','Acem'], evic:[344,'F5#4','Eviç'], gerdaniye:[349,'G5','Gerdâniye'],
+    muhayyer:[358,'A5','Muhayyer'], tizSegah:[366,'B5b1','Tiz Segâh'],
   };
   const MAKAMLAR = {
     hicaz:{ad:'Hicaz', karar:'Dügâh', up:['dugah','dikKurdi','hicaz','neva','huseyni','evic','gerdaniye','muhayyer'],
            down:['muhayyer','gerdaniye','acem','huseyni','neva','hicaz','dikKurdi','dugah']},
+    huseyni:{ad:'Hüseynî', karar:'Dügâh', up:['dugah','segah','cargah','neva','huseyni','evic','gerdaniye','muhayyer'],
+           down:['muhayyer','gerdaniye','acem','huseyni','neva','cargah','segah','dugah']},
+    huzzam:{ad:'Hüzzam', karar:'Segâh', up:['segah','cargah','neva','hisar','evic','gerdaniye','muhayyer','tizSegah'],
+           down:['tizSegah','muhayyer','gerdaniye','evic','hisar','neva','cargah','segah']},
+    kurdilihicazkar:{ad:'Kürdîlihicazkâr', karar:'Rast', up:['rast','nimZirgule','kurdi','cargah','neva','nimHisar','acem','gerdaniye'],
+           down:['gerdaniye','acem','nimHisar','neva','cargah','kurdi','nimZirgule','rast']},
+    nihavent:{ad:'Nihâvent', karar:'Rast', up:['rast','dugah','kurdi','cargah','neva','nimHisar','evic','gerdaniye'],
+           down:['gerdaniye','acem','nimHisar','neva','cargah','kurdi','dugah','rast']},
     rast:{ad:'Rast', karar:'Rast', up:['rast','dugah','segah','cargah','neva','huseyni','evic','gerdaniye'],
           down:['gerdaniye','acem','huseyni','neva','cargah','segah','dugah','rast']},
+    segah:{ad:'Segâh', karar:'Segâh', up:['segah','cargah','neva','dikHisar','evic','gerdaniye','muhayyer','tizSegah'],
+           down:['tizSegah','muhayyer','gerdaniye','acem','dikHisar','neva','cargah','segah']},
     ussak:{ad:'Uşşak', karar:'Dügâh', up:['dugah','segah','cargah','neva','huseyni','acem','gerdaniye','muhayyer'],
            down:['muhayyer','gerdaniye','acem','huseyni','neva','cargah','segah','dugah']},
   };
-  const perdeNote = key => { const [k, name, perde] = P[key]; return {k53:k, kAE:k, name: name.replace(/\d$/, '').replace('#', '♯'), perde, rest:false}; };
-  let dizi = null, diziActive = -1, diziTimers = [];
-  const diziNotes = () => dizi ? [...new Set([...dizi.up, ...dizi.down])].map(perdeNote).sort((a,b)=>a.k53-b.k53) : [];
+  $('dizSel').insertAdjacentHTML('beforeend', Object.entries(MAKAMLAR).map(([k, m]) => `<option value="${k}">${m.ad}</option>`).join(''));
+  const perdeNote = key => { const [k, name, perde] = P[key]; return {k53:k, kAE:k, name: trName(name), perde, rest:false}; };
+  let dizi = null, diziActive = -1, diziTimers = [], diziCikis = null;
+  const diziNotes = () => dizi ? [...new Set(etut ? etutPerdeler() : [...dizi.up, ...dizi.down])].map(perdeNote).sort((a,b)=>a.k53-b.k53) : [];
   let neck3d = true;
   function drawNeck(cur, next){
     neck3d ? drawNeck3D(cur, next) : drawNeck2D(cur, next);
@@ -1193,12 +1221,12 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
       const si = strIdx(p.s);
       const x = xOf(p.cm), y = strY(si, x);
       const on = n.k53 === diziActive;
-      const r = on ? 12 : 9;
+      const r = on ? 15 : 12;
       // Perspektif: notlar klavyenin içine gömülü gibi görünsün
       h += `<g data-si="${n.k53}" style="cursor:pointer">
         <circle cx="${x}" cy="${y}" r="${r + 3}" fill="${dark ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.15)'}"/>
         <circle cx="${x}" cy="${y}" r="${r}" fill="${on ? 'var(--accent)' : 'var(--note)'}" fill-opacity="${on ? 1 : 0.9}" stroke="${on ? 'var(--accent)' : 'var(--note)'}" stroke-width="1.5"/>
-        <text x="${x}" y="${y + 4}" font-size="${on ? 10 : 9}" text-anchor="middle" font-weight="600" fill="#fff">${n.perde.length > 6 ? n.perde.slice(0,5)+'.' : n.perde}</text>
+        <text x="${x}" y="${y + 4}" font-size="${on ? 13 : 11}" text-anchor="middle" font-weight="700" fill="#fff"><title>${n.perde}</title>${n.name}</text>
       </g>`;
     });
 
@@ -1358,26 +1386,30 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   }
   let lastShown = null, lastNext = null;
 
-  function showDiziNote(n){
+  function showDiziNote(n, secim){
     diziActive = n.k53;
     drawNeck(null, null);
-    const p = placeOnOud(n);
-    const pk = pickBest(n, null);
+    const pk = secim || pickBest(n, null), p = secim || placeOnOud(n);
     const finger = pk ? pk.finger : undefined;
     const fTxt = (finger !== undefined) ? ` ${fingerBadge(finger)} <span class="muted">${FINGER_NAMES[finger]} parmak</span>` : '';
     $('neckInfo').innerHTML = p ? `<b>${n.perde}</b> (${n.name}) → ${p.s.name} (${p.s.note}) teli, ${kolonText(p.d) + ($('showCm').checked && p.d > 0 ? ' (eşikten ' + fmtCm(p.cm) + ' cm)' : '')}${fTxt}` : '';
     document.querySelectorAll('#dizChips button').forEach(b => b.classList.toggle('on', +b.dataset.k === n.k53));
   }
   function playPerde(n){ ensureCtx(); tone(freqOf(n), ctx.currentTime + 0.02, 0.9, ctx.destination); showDiziNote(n); }
-  function stopDizi(){ diziTimers.forEach(clearTimeout); diziTimers = []; }
+  function stopDizi(){
+    diziTimers.forEach(clearTimeout); diziTimers = [];
+    if (diziCikis){ try{ diziCikis.disconnect(); }catch(e){} diziCikis = null; }   // zamanlanmış notalar da sussun
+  }
+  const diziCikisAc = () => { diziCikis = ctx.createGain(); diziCikis.connect(ctx.destination); return diziCikis; };
   function playDizi(dir){
     if (!dizi) return;
-    stop(); stopDizi(); ensureCtx();
+    if (recording) return;
+    stop(); ensureCtx(); diziCikisAc();
     const seq = dizi[dir].map(perdeNote);
     udHazirla(seq);
     const step = 0.6 / speed(), t0 = ctx.currentTime + 0.05;
     seq.forEach((n, i) => {
-      tone(freqOf(n), t0 + i * step, step * 0.95, ctx.destination);
+      tone(freqOf(n), t0 + i * step, step * 0.95, diziCikis);
       diziTimers.push(setTimeout(() => showDiziNote(n), (0.05 + i * step) * 1000));
     });
   }
@@ -1776,7 +1808,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     const t = ctx.currentTime, a = $('recResult').querySelector('audio');
     if (a && !a.paused) return true;                        // öğrenci kendi kaydını dinliyor
     kendiSes = kendiSes.filter(s => s.t1 + 0.35 > t);
-    return kendiSes.some(s => s.t0 - 0.05 < t && (s.dest === ctx.destination || s.dest === master || s.dest === cikis3x));
+    return kendiSes.some(s => s.t0 - 0.05 < t && (s.dest === ctx.destination || s.dest === master || s.dest === cikis3x || s.dest === diziCikis));
   }
   let micStream = null, micSource = null, micAnalyser = null, micBuf = null, micRAF = null, micAcik = false;
   async function micBasla(){
@@ -2178,7 +2210,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     }
     return workletHazir;
   }
-  const hedefOlcu = () => notes.length && measures.length > 1 ? notes.slice(measures[seciliOlcu], measures[seciliOlcu + 1]) : [];
+  const hedefOlcu = () => etut ? etutNotlar() : notes.length && measures.length > 1 ? notes.slice(measures[seciliOlcu], measures[seciliOlcu + 1]) : [];
   let recHazirlaniyor = false;
   // serbest: öğrenci yalnız kendini dinlemek için kaydeder; sayım, metronom ve değerlendirme yoktur.
   async function recBasla(serbest = false){
@@ -2211,7 +2243,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
       recGirisT = ilkTik + 4 * vurus;
       const bekle = (t, f) => recZaman.push(setTimeout(f, Math.max(0, (t - ctx.currentTime) * 1000)));
       for (let i = 0; i < 4; i++) bekle(ilkTik + i * vurus, () => { $('recStatus').textContent = 'Hazırlan… ' + (i + 1); });
-      bekle(recGirisT, () => { $('recStatus').textContent = 'Şimdi çal!' + (olcu.length ? ' Ölçü bitince kayıt kendiliğinden durur.' : ''); });
+      bekle(recGirisT, () => { $('recStatus').textContent = 'Şimdi çal!' + (olcu.length ? (etut ? ' Dizi' : ' Ölçü') + ' bitince kayıt kendiliğinden durur.' : ''); });
       // Ağır çalana pay: ölçünün 1,25 katı + 1,5 sn. Eser seçili değilse en çok 60 sn.
       const sure = olcu.length ? olcu.at(-1).t + olcu.at(-1).dur - olcu[0].t : 0;
       bekle(recGirisT + (sure ? Math.min(60, sure * 1.25 + 1.5) : 60), () => recBitir());
@@ -2232,7 +2264,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     for (const p of recParca){ tum.set(p, i); i += p.length; }
     recParca = [];
     const bas = recIlk == null ? 0 : Math.max(0, Math.round((recGirisT - 0.8 - recIlk) * ctx.sampleRate));
-    sonKayit = { x: tum.subarray(Math.min(bas, tum.length)), sr: ctx.sampleRate, bpm: siraBpm, olcu: seciliOlcu + 1, notlar: recOlcu, serbest: recSerbest, eser: eserKisa() };
+    sonKayit = { x: tum.subarray(Math.min(bas, tum.length)), sr: ctx.sampleRate, bpm: siraBpm, olcu: seciliOlcu + 1, notlar: recOlcu, serbest: recSerbest, eser: eserKisa(), dizi: etut ? etutIdx + 1 : 0 };
     setTimeout(recSerbest ? serbestGoster : analizEt, 30);               // önce "Değerlendiriliyor…" ekrana gelsin
   }
   const eserKisa = () => current ? current.file.name.replace(/\.txt$/i, '').split('--')[3] || '' : '';
@@ -2245,9 +2277,9 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     return new Blob([v.buffer], { type: 'audio/wav' });
   }
   function kayitIndir(){
-    const { x, sr, bpm, olcu, serbest, eser } = sonKayit;
+    const { x, sr, bpm, olcu, serbest, eser, dizi } = sonKayit;
     const a = document.createElement('a'), url = URL.createObjectURL(wavBlob(x, sr));
-    a.href = url; a.download = serbest ? 'ud-kaydi_serbest.wav' : `ud-kaydi_${eser ? eser + '_' : ''}olcu${olcu}_${bpm}bpm.wav`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    a.href = url; a.download = serbest ? 'ud-kaydi_serbest.wav' : `ud-kaydi_${eser ? eser + '_' : ''}${dizi ? 'dizi' + dizi : 'olcu' + olcu}_${bpm}bpm.wav`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
   // Öğrenci kendini dinlesin. Sessiz kayıt dinlerken yükseltilir (en çok 10 kat); indirilen dosya ham kalır.
   const kayitTepe = () => sonKayit.x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
@@ -2266,7 +2298,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     $('kayitIndir').onclick = kayitIndir;
     const a = $('recResult').querySelector('audio');
     dinletUrl = URL.createObjectURL(wavBlob(sonKayit.x, sonKayit.sr, Math.min(10, 0.9 / Math.max(0.001, kayitTepe()))));
-    a.src = dinletUrl; a.onplay = () => { if (playing) stop(); };       // eserle üst üste çalmasın
+    a.src = dinletUrl; a.onplay = () => { if (playing || diziCikis) stop(); };       // eserle üst üste çalmasın
   }
   // Kaydedilmiş dosyayı değerlendirir (ud yanında değilken de gösterilebilsin). Uygulamanın indirdiği dosyanın adında
   // eser, ölçü ve BPM yazar; varsa onlar seçilir, yoksa ekranda seçili ölçü kullanılır.
@@ -2277,26 +2309,26 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     try{ ses = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await dosya.arrayBuffer()); }
     catch(e){ uyar('Bu dosya açılamadı. WAV, MP3 ya da OGG ses dosyası seç.'); return; }
     if (ses.duration > 60){ uyar('Kayıt çok uzun. Tek ölçülük, en çok 60 saniyelik bir kayıt seç.'); return; }
-    const ad = dosya.name.match(/^ud-kaydi_(?:(.+)_)?olcu(\d+)_(\d+)bpm/);
+    const ad = dosya.name.match(/^ud-kaydi_(?:(.+)_)?(olcu|dizi)(\d+)_(\d+)bpm/);
     if (ad){
       const f = ad[1] && files.find(f => f.file.name.split('--')[3] === ad[1]);
       if (f && f !== current) await loadPiece(f);
-      if (+ad[3] !== siraBpm) $('bpmChips').querySelector(`[data-bpm="${+ad[3]}"]`)?.click();
+      if (+ad[4] !== siraBpm) $('bpmChips').querySelector(`[data-bpm="${+ad[4]}"]`)?.click();
     }
     if (!notes.length){ uyar('Önce listeden kaydı çaldığın eseri seç.'); return; }
     stop(); devamIdx = 0; calDurumu();
-    if (ad) olcuSec(+ad[2] - 1);
+    if (ad){ calisModu(ad[2] === 'dizi'); if (etut) etutSec(+ad[3] - 1); else olcuSec(+ad[3] - 1); }
     updateStrip(measures[seciliOlcu]);
     const x = new Float32Array(ses.length);
     for (let c = 0; c < ses.numberOfChannels; c++) ses.getChannelData(c).forEach((v, i) => { x[i] += v / ses.numberOfChannels; });
-    sonKayit = { x, sr: ses.sampleRate, bpm: siraBpm, olcu: seciliOlcu + 1, notlar: hedefOlcu().map(n => ({ ...n })), serbest: false, eser: eserKisa(), dosya: true };
+    sonKayit = { x, sr: ses.sampleRate, bpm: siraBpm, olcu: seciliOlcu + 1, notlar: hedefOlcu().map(n => ({ ...n })), serbest: false, eser: eserKisa(), dizi: etut ? etutIdx + 1 : 0, dosya: true };
     $('recStatus').textContent = 'Değerlendiriliyor…';
     setTimeout(analizEt, 30);
   }
   $('kayitSec').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) dosyadanDegerlendir(f); };
   // Son kaydı beklenen ölçü notalarıyla karşılaştırır ve sonucu gösterir.
   function analizEt(){
-    const { x, sr, notlar: olcu, bpm } = sonKayit, hedef = olcu.filter(n => !n.rest);
+    const { x, sr, notlar: olcu, bpm, dizi: diziNo } = sonKayit, hedef = olcu.filter(n => !n.rest);
     if (!hedef.length){
       // Eser/ölçü yoksa: yalnızca çalınan perdeleri listele
       const segs = Analiz.notalaraBol(x, sr);
@@ -2318,13 +2350,16 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
       rows += `<tr><td>${ad}</td><td class="${SINIF[r.durum]}">${txt}</td>${kayik ? `<td class="rNear">${Math.round(Math.abs(r.zaman) * 1000)} ms ${r.zaman > 0 ? 'geç' : 'erken'}</td>` : ''}</tr>`;
     });
     let html = `<div style="font-weight:700;margin:6px 0 4px">Perde: ${hedef.length} notanın ${sonuc.yeterli} tanesi yeterli · Ritim: ${zamansiz ? zamansiz + ' nota zamanında değil' : '✓ zamanında'}</div><table>${rows}</table>`;
-    if (sonuc.fazla.length) html += `<div class="muted" style="margin-top:6px">Ölçüde olmayan ${sonuc.fazla.length} ses daha duyuldu.</div>`;
+    if (sonuc.fazla.length) html += `<div class="muted" style="margin-top:6px">${diziNo ? 'Dizide' : 'Ölçüde'} olmayan ${sonuc.fazla.length} ses daha duyuldu.</div>`;
     if (Math.abs(sonuc.tempo - 1) > 0.05) html += `<div class="rNear" style="margin-top:6px">Metronomdan ${sonuc.tempo > 1 ? 'hızlı' : 'yavaş'} çaldın (yaklaşık ${Math.round(bpm * sonuc.tempo)} BPM).</div>`;
     // Bütün notalar aynı yöne kaymışsa sorun parmakta değil akortta olabilir
     const sap = sonuc.notalar.filter(r => r.sapma != null).map(r => r.sapma).sort((a, b) => a - b), orta = sap[sap.length >> 1];
     const akortKaymis = sap.length >= 4 && Math.abs(orta) > 0.8 && sap.filter(s => Math.abs(s - orta) < 0.6).length >= sap.length * 0.75;
     const oge = oneri(sonuc, hedef, bpm, akortKaymis ? orta : 0);
-    if (oge.gec){
+    const dizTamam = diziNo && etut && sonuc.yeterli === hedef.length;
+    if (dizTamam) etutGecti(diziNo - 1);
+    if (oge.gec && diziNo) oge.metin = diziNo < ETUTLER.length ? 'Bu adım tamam.' : `${dizi.ad} dizisi tamam, esere hazırsın.`;
+    else if (oge.gec){
       const idx = BPM_LIST.indexOf(bpm);
       oge.metin = idx < BPM_LIST.length - 1
         ? `Bir üst tempoya geçebilirsin: ${BPM_LIST[idx + 1]} BPM.` : 'En yüksek tempoda da başardın!';
@@ -2334,15 +2369,16 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     const acik = $('recAyrinti')?.open, iyi = sonuc.yeterli;
     const bas = iyi === hedef.length ? '👏 Bütün notaların yerinde.' : iyi >= hedef.length / 2 ? `👍 ${hedef.length} notadan ${iyi} tanesi yerinde.`
       : iyi ? `${hedef.length} notadan ${iyi} tanesi oturdu, gerisi çalıştıkça gelir.` : 'Bu kayıtta notaları eşleştiremedim. Doğru eser ve ölçü seçili mi?';
-    sonucGoster(`<div id="recOzet"><b>${bas}</b><br>${iyi ? oge.metin : 'Ölçüyü bir kez dinleyip yeniden dene.'}</div><details id="recAyrinti"${acik ? ' open' : ''}><summary>Nota nota göster</summary>${html}</details>`,
-      `${sonKayit.dosya ? 'Kayıttan değerlendirildi' : 'Değerlendirme hazır'}: ${$('ttl').textContent}, ${sonKayit.olcu}. ölçü, ${bpm} BPM.`);
+    sonucGoster(`<div id="recOzet"><b>${bas}</b><br>${iyi ? oge.metin : (diziNo ? 'Diziyi' : 'Ölçüyü') + ' bir kez dinleyip yeniden dene.'}${dizTamam ? `<br><button id="etutIleri" class="primary">${diziNo < ETUTLER.length ? 'Sıradaki: ' + ETUTLER[diziNo] : 'Esere geç'} ▶</button>` : ''}</div><details id="recAyrinti"${acik ? ' open' : ''}><summary>Nota nota göster</summary>${html}</details>`,
+      `${sonKayit.dosya ? 'Kayıttan değerlendirildi' : 'Değerlendirme hazır'}: ${diziNo ? `${etut ? dizi.ad + ' dizisi' : 'makam dizisi'}, ${ETUTLER[diziNo - 1].toLocaleLowerCase('tr')}` : `${$('ttl').textContent}, ${sonKayit.olcu}. ölçü`}, ${bpm} BPM.`);
+    if (dizTamam) $('etutIleri').onclick = () => { if (diziNo < ETUTLER.length) olcuDegistir(1); else calisSecildi(false); };
   }
   // Öğrenciye tek öneri: en çok işe yarayacak olan. gec: üst tempoya hazır.
   function oneri(s, hedef, bpm, akortKayma){
     const ad = i => `${i + 1}. nota (${notaSolfej(hedef[i].name)})`, N = s.notalar;
     if (akortKayma) return { metin: `Notaların hepsi aynı miktarda (${Math.abs(akortKayma).toFixed(1)} koma) ${akortKayma > 0 ? 'tiz' : 'pes'}. Parmağından önce udunun akorduna bak.` };
     const yok = N.findIndex(r => r.durum === 'yok');
-    if (yok >= 0) return { metin: `Bir dahaki sefere ${ad(yok)} duyulsun; ölçüyü yavaşça, eksiksiz çal.` };
+    if (yok >= 0) return { metin: `Bir dahaki sefere ${ad(yok)} duyulsun; ${sonKayit.dizi ? 'diziyi' : 'ölçüyü'} yavaşça, eksiksiz çal.` };
     let k = -1; N.forEach((r, i) => { if (r.durum === 'kotu' && (k < 0 || Math.abs(r.sapma) > Math.abs(N[k].sapma))) k = i; });
     if (k >= 0) return { metin: `En çok ${ad(k)} üzerinde dur: biraz ${N[k].sapma > 0 ? 'tiz kaldı, parmağını geriye (burguya doğru) al' : 'pes kaldı, parmağını ileriye (gövdeye doğru) al'}.` };
     k = N.findIndex(r => r.durum === 'oktav');
@@ -2362,8 +2398,91 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   $('serbestBtn').onclick = () => recording ? recBitir() : recBasla(true);
   // Dinlenecek / kaydedilecek ölçü. Öğren moduyla ortak: oradan çıkınca kalınan ölçü seçili gelir.
   let seciliOlcu = 0;
+  // ---------- Makam etüdü: esere geçmeden önce makamın dizisi ----------
+  // Dizi, eserin bir ölçüsü gibi ele alınır (vuruş başına bir nota): aynı dinle / çalış / değerlendir yolu ve aynı hesap.
+  // Yönlendirir ama kilitlemez: öğrenci istediği an esere geçebilir. Tamamlanan adımlar makam başına hatırlanır.
+  const ETUTLER = ['Çıkıcı', 'İnici', 'Çıkıcı-inici'];
+  let etut = false, etutIdx = 0, gecenler = {};
+  try { gecenler = JSON.parse(localStorage.getItem('etutGecti')) || {}; } catch (e) {}
+  const neckIpucu = $('neckInfo').innerHTML;
+  const etutMakam = () => current && Object.hasOwn(MAKAMLAR, current.makam) ? current.makam : '';
+  const etutTamam = i => (gecenler[etutMakam()] || []).includes(i);
+  function etutPerdeler(){
+    const m = MAKAMLAR[etutMakam()];
+    return etutIdx === 0 ? m.up : etutIdx === 1 ? m.down : [...m.up, ...m.down.slice(1)];
+  }
+  // Parmaklar tam çıkış-inişten alınır ki aynı perde iki adımda farklı parmak göstermesin
+  function etutParmak(){
+    const m = MAKAMLAR[etutMakam()], tam = selectFingers([...m.up, ...m.down.slice(1)].map(perdeNote));
+    return etutIdx === 1 ? tam.slice(m.up.length - 1) : tam;
+  }
+  function etutNotlar(){
+    const v = 60 / siraBpm;
+    return etutPerdeler().map((k, i) => ({ ...perdeNote(k), pay: 1, payda: 4, t: i * v, dur: v }));
+  }
+  function etutGecti(i){
+    const g = new Set(gecenler[etutMakam()] || []); g.add(i); gecenler[etutMakam()] = [...g];
+    try { localStorage.setItem('etutGecti', JSON.stringify(gecenler)); } catch (e) {}
+    calisYaz();
+  }
+  function etutSec(i){
+    stopDizi(); etutIdx = Math.max(0, Math.min(ETUTLER.length - 1, i)); diziActive = -1; drawNeck(null, null);
+    const seq = etutNotlar(), sec = etutParmak();
+    $('etutNotalar').innerHTML = seq.map((n, j) => `<button data-j="${j}" title="${n.perde}">${n.name}${sec[j] ? fingerBadge(sec[j].finger) : ''}</button>`).join('');
+    calisYaz();
+  }
+  // Seçicinin ve düğmelerin yazıları
+  function calisYaz(){
+    const mk = etutMakam(), hepsi = mk && ETUTLER.every((_, i) => etutTamam(i));
+    $('calisSec').hidden = !mk;
+    if (mk) $('calisDizi').textContent = `1 · ${MAKAMLAR[mk].ad} dizisi${hepsi ? ' ✓' : ''}`;
+    for (const [id, on] of [['calisDizi', etut], ['calisEser', !etut]]){ $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on); }
+    $('etutNotalar').hidden = !etut; document.body.classList.toggle('etut', etut);
+    $('olcuDinle').textContent = etut ? '🔊 Diziyi dinle' : '🔊 Ölçüyü dinle';
+    if (!etut) return;
+    $('olcuNo').textContent = ETUTLER[etutIdx] + (etutTamam(etutIdx) ? ' ✓' : '');
+    $('olcuGeri').disabled = etutIdx === 0; $('olcuIleri').disabled = etutIdx >= ETUTLER.length - 1;
+  }
+  function calisModu(ac){
+    ac = ac && !!etutMakam();
+    if (!ac && !etut){ calisYaz(); return; }
+    etut = ac;
+    $('dizSel').value = ac ? etutMakam() : ''; setNow(null); selectDizi($('dizSel').value);
+    if (ac) etutSec(etutIdx); else { $('neckInfo').innerHTML = neckIpucu; olcuSec(seciliOlcu); calisYaz(); }
+  }
+  // Öğrenci düğmeyle geçti: önceki sonuç artık başka bir çalışmaya ait, kapat
+  function calisSecildi(ac){
+    if (recording || recHazirlaniyor || ac === etut) return;
+    stop(); devamIdx = 0; calDurumu(); calisModu(ac);
+    if (!sonKayit || !sonKayit.serbest){ dinletKapat(); $('recResult').hidden = true; $('recStatus').textContent = ''; }
+    if (!etut) updateStrip(measures[seciliOlcu]);
+  }
+  $('calisDizi').onclick = () => calisSecildi(true);
+  $('calisEser').onclick = () => calisSecildi(false);
+  function etutGoster(seq, sec, j){
+    showDiziNote(seq[j], sec[j]);
+    $('etutNotalar').querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k === j));
+  }
+  function etutCal(){
+    if (recording) return;
+    stop(); ensureCtx(); $('recResult').querySelector('audio')?.pause();
+    const seq = etutNotlar(), sec = etutParmak(), cikis = diziCikisAc(); udHazirla(seq);
+    const t0 = ctx.currentTime + 0.08;
+    seq.forEach((n, j) => {
+      tone(freqOf(n), t0 + n.t, n.dur, cikis);
+      diziTimers.push(setTimeout(() => { etutGoster(seq, sec, j); singSolfej(n, ctx.currentTime + 0.01, n.dur, cikis); }, (t0 + n.t - ctx.currentTime) * 1000));
+    });
+    const son = seq.at(-1);
+    diziTimers.push(setTimeout(() => { stopDizi(); diziActive = -1; drawNeck(null, null); $('etutNotalar').querySelectorAll('.on').forEach(b => b.classList.remove('on')); }, (son.t + son.dur + 0.6) * 1000));
+  }
+  $('etutNotalar').onclick = e => {
+    const b = e.target.closest('[data-j]'); if (!b || recording) return;
+    stop(); ensureCtx(); const seq = etutNotlar(), j = +b.dataset.j;
+    tone(freqOf(seq[j]), ctx.currentTime + 0.02, 1.2, diziCikisAc()); etutGoster(seq, etutParmak(), j);
+  };
   function olcuSec(m){
     seciliOlcu = Math.max(0, Math.min(olcuToplam() - 1, m));
+    if (etut) return;                         // seçici şu an dizinin adımını gösteriyor
     $('olcuNo').textContent = `Ölçü ${seciliOlcu + 1} / ${olcuToplam()}`;
     $('olcuGeri').disabled = seciliOlcu === 0;
     $('olcuIleri').disabled = seciliOlcu >= olcuToplam() - 1;
@@ -2371,12 +2490,12 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   function olcuDegistir(yon){
     if (recording || !notes.length) return;   // kayıt sürerken hedef ölçü değişmesin
     stop(); devamIdx = 0; calDurumu();
-    olcuSec(seciliOlcu + yon); updateStrip(measures[seciliOlcu]);
-    if (!sonKayit || !sonKayit.serbest){ dinletKapat(); $('recResult').hidden = true; }   // serbest kayıt ölçüye bağlı değil
+    if (etut) etutSec(etutIdx + yon); else { olcuSec(seciliOlcu + yon); updateStrip(measures[seciliOlcu]); }
+    if (!sonKayit || !sonKayit.serbest){ dinletKapat(); $('recResult').hidden = true; $('recStatus').textContent = ''; }   // serbest kayıt ölçüye bağlı değil
   }
   $('olcuGeri').onclick = () => olcuDegistir(-1);
   $('olcuIleri').onclick = () => olcuDegistir(1);
-  $('olcuDinle').onclick = () => { if (measures.length > 1){ stop(); play(measures[seciliOlcu], measures[seciliOlcu + 1]); } };
+  $('olcuDinle').onclick = () => { if (etut) etutCal(); else if (measures.length > 1){ stop(); play(measures[seciliOlcu], measures[seciliOlcu + 1]); } };
 
   // Telli saz sesi: toplamalı (additive) tel modeli, gerçek ud kayıtlarından ölçülerek ayarlandı (2026-12-24;
   // açık lisanslı kayıtlar: Wikimedia Commons "Oud open Strings" ve "OUD", Freesound CC0 "Oud Motif"; 114 nota).
@@ -2544,6 +2663,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   let calSon = 0, devamIdx = 0;          // çalmanın biteceği nota (hariç); duraklatılan nota
   function play(from = 0, to = notes.length){
     if (!notes.length || recording) return;
+    calisModu(false); stopDizi();
     $('recResult').querySelector('audio')?.pause();   // öğrencinin kaydıyla üst üste çalmasın
     calSon = to; devamIdx = 0;
     ensureCtx();
@@ -2561,6 +2681,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     tick();
   }
   function stop(){
+    stopDizi();
     if (master){ try{ master.disconnect(); }catch(e){} master = null; }
     stopSolfej();
     playing = false; cancelAnimationFrame(raf);
@@ -2708,7 +2829,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   }
   // ---------- Öğren Modu ----------
   function enterLearn(){
-    stop(); devamIdx = 0; calDurumu(); learnMode = true;
+    stop(); devamIdx = 0; calDurumu(); calisModu(false); learnMode = true;
     document.body.classList.add('learn');
     $('learnBtn').textContent = 'Öğren modunu kapat';
     // Seçili ölçünün ilk ses çıkaran notasına git
