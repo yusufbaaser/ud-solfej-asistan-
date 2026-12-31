@@ -406,6 +406,8 @@
     atla: 1.3, fazla: 1.1,      // hizalama: çalınmayan nota / fazladan nota bedeli
     bolunme: 0.3,               // aynı perdede ikinci vuruş (yanlış vuruş tespiti olabilir)
     zamanOlcek: 0.2, zamanTavan: 1.5, perdeOlcek: 5,
+    olcekler: [1, 0.92, 1.08, 0.85, 1.17, 0.74, 1.3, 1.5, 1.75, 2],   // öğrencinin temposu / metronom (süre oranı); acemi çok yavaşlayabilir
+    olcekBedel: 2.5, olcekKazanc: 0.5, tikSure: 0.2,
     ritimEsik: 0.06,            // bundan büyük zaman sapması "erken/geç" sayılır (sn)
   };
   // Yerinde karmaşık FFT (radix-2)
@@ -541,22 +543,35 @@
     return { bedel: C[m * G + n], es, fazla: fazla.reverse() };
   }
 
+  // Metronom tıkı (index.html metTik: 1100 ve 1760 Hz) hoparlörden mikrofona girer; bir iki oktav alttan kısa nota gibi okunur.
+  const TIK_KOMA = [1100, 1760].flatMap(f => [0, 53, 106].map(o => hzKoma(f) - o));
+  const tikMi = (c, hedef) => c.t1 - c.t0 < ICRA.tikSure && TIK_KOMA.some(k => Math.abs(c.koma - k) < 2) && !hedef.some(h => Math.abs(h.koma - c.koma) < 3);
+
   // x: ham kayıt (Float32Array), hedef: [{ koma (duyulan perde), t (ölçü başından, sn), sure }].
   // Dönüş degerlendir() ile aynı alanlar + nota başına zaman (sn, + geç), durum 'oktav', fazla, tempo, oktavKay.
   function icraDegerlendir(x, sr, hedef, pay = HATA_PAYI.orta) {
-    const cal = notalaraBol(x, sr), n = hedef.length;
+    const cal = notalaraBol(x, sr).filter(c => !tikMi(c, hedef)), n = hedef.length;
     let en = null;
     if (cal.length && n) {
       // Öğrenci ölçüye ne zaman girdi, hangi hızda çaldı: eşleşme adaylarının hepsini dene
       const fark = ortanca(cal.map(c => c.koma)) - ortanca(hedef.map(h => h.koma)), ok0 = 53 * Math.round(fark / 53);
-      for (const oktavKay of new Set([0, ok0])) for (const olcek of [1, 0.92, 1.08, 0.85, 1.17]) {
+      for (const oktavKay of new Set([0, ok0])) for (const olcek of ICRA.olcekler) {
         const kova = new Set();
         for (const c of cal) for (const h of hedef) {
           const kay = c.t0 - olcek * h.t, kb = Math.round(kay / 0.03); if (kova.has(kb)) continue; kova.add(kb);
           const s = hizala(cal, hedef, kay, olcek, oktavKay);
-          s.bedel += Math.abs(Math.log(olcek)) * 4 + (oktavKay ? 0.8 : 0);
+          s.bedel += Math.abs(Math.log(olcek)) * ICRA.olcekBedel + (oktavKay ? 0.8 : 0);
           if (!en || s.bedel < en.bedel) en = { ...s, kay, olcek, oktavKay };
         }
+      }
+      // Tempoyu eşleşen notalardan incelt (ikili eğimlerin ortancası); yalnız hizalama belirgin iyileşirse alınır (yoksa tek geç nota tempoya sayılır)
+      const cift = en.es.map((i, j) => i < 0 ? null : { t: hedef[j].t, c: cal[i].t0 }).filter(Boolean), egim = [];
+      cift.forEach((a, i) => cift.slice(i + 1).forEach(b => { if (b.t - a.t > 0.2) egim.push((b.c - a.c) / (b.t - a.t)); }));
+      if (cift.length >= 4) {
+        const olcek = Math.max(0.7, Math.min(2.2, ortanca(egim))), kay = ortanca(cift.map(q => q.c - olcek * q.t));
+        const s = hizala(cal, hedef, kay, olcek, en.oktavKay);
+        s.bedel += Math.abs(Math.log(olcek)) * ICRA.olcekBedel + (en.oktavKay ? 0.8 : 0);
+        if (s.bedel < en.bedel - ICRA.olcekKazanc) en = { ...s, kay, olcek, oktavKay: en.oktavKay };
       }
       // Giriş anını eşleşen notaların ortancasıyla incelt, yeniden hizala
       const f = en.es.map((i, j) => i < 0 ? null : cal[i].t0 - en.olcek * hedef[j].t).filter(v => v != null && Math.abs(v - en.kay) < 0.2);
@@ -569,7 +584,8 @@
       const oktav = Math.round((ham - sapma) / 53);
       const durum = a >= pay.yeter ? 'kotu' : oktav ? 'oktav' : a < pay.tam ? 'tam' : 'yakin';
       if (durum === 'tam' || durum === 'yakin') yeterli++;
-      return { durum, sapma, oktav, zaman: cal[i].t0 - en.kay - en.olcek * h.t };
+      // Kayıt başladığında zaten çalan notanın girişi duyulmamıştır: zamanı bilinmez
+      return { durum, sapma, oktav, zaman: cal[i].t0 < 0.05 ? null : cal[i].t0 - en.kay - en.olcek * h.t };
     });
     const oran = n ? yeterli / n : 0, bitis = n ? hedef[n - 1].t + (hedef[n - 1].sure || 0.5) : 0;
     // Ölçü dışındaki sesler (son notanın tınısı, sayım) ve belirsiz kısa parçalar fazla nota sayılmaz

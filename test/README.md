@@ -121,7 +121,7 @@ Aynı ses kümesinde eski (v1) ve yeni yöntem:
 | v2, gerçek ud kaydı, tohum 777 | 2% | 93% | 78% | 7% | 86% | 53% |
 
 "Gerçek ud kaydı": notalar index.html'deki CC0 ud kayıtlarından (`ud_tini/kayit_coz.js`, sonra `olc.js --tini kayit`);
-icra, oda ve gürültü yine benzetimdir. **Gerçek bir öğrencinin mikrofon kaydıyla henüz doğrulanmadı.**
+icra, oda ve gürültü yine benzetimdir. İlk gerçek kayıtlar (tek öğrenci, tek ölçü, 5 kayıt) `sonuclar/ispat_gercek.md` içinde.
 Eşikler tohum 2026 ile ayarlandı; 777 yalnız kontrol içindir (oktav düzeltmesi yapılırken 777'ye bakılmadı).
 
 2026-12-31: gerçek kayda iki pes nota daha eklendi (77,8 ve 103,8 Hz) ve v2 kümeleri yeniden ölçüldü. Bu notalar akort aletinde
@@ -176,3 +176,6 @@ iki ölçüm birebir karşılaştırılamaz ama bulgular aynı. Aşağıdaki say
 Uygulamanın sesleri ve ölçümleri bağımsız bir programla, Praat ile sınanır: `node test/ispat/ispat.js <Praat.exe>`
 (Praat: https://www.praat.org; Edge ve `test/ud_tini/kayit_coz.js` çıktısı gerekir). Sonuç: `sonuclar/ispat.md`.
 Sürekli açık akort cihazının tel tanıması: `node test/canli.js`.
+Gerçek ud kayıtları: `node test/ispat/gercek.js <Praat.exe>` (WAV'lar `test/cikti/gercek/`, repoya girmez) → `sonuclar/ispat_gercek.md`.
+Bu kayıtlar iki hatayı gösterdi: öğrenci metronomun yarı hızında çalınca notalar yanlış eşleşiyordu (tempo araması 2 kat yavaşa
+genişletildi) ve metronom tıkı nota sanılıyordu (`tikMi`). Bedeli: ritim hatası yakalama sentetik kümede 2–7 puan düştü.

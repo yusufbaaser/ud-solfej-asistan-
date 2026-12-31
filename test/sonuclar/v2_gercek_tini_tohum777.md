@@ -1,6 +1,6 @@
 # Değerlendirme ölçümü: v2_gercek_tini_tohum777
 
-Üretim: `node test/olc.js --ad v2_gercek_tini_tohum777 --tini kayit --tohum 777 --isci 3` · tohum 777 · 630 senaryo · 251 sn · 2200 SymbTr eseri
+Üretim: `node test/olc.js --ad v2_gercek_tini_tohum777 --tini kayit --tohum 777 --isci 2` · tohum 777 · 630 senaryo · 359 sn · 2200 SymbTr eseri
 
 Ölçülen sistem: `icraDegerlendir` (ham ses, vuruş tespiti, toleranslı hizalama). Sinyaller sentetiktir (test/sentez.js):
 bu ölçüm değerlendirme **mantığını** sınar; gerçek ud kayıtlarıyla doğrulanmadıkça akustik sağlamlık iddiası taşımaz.
@@ -18,12 +18,12 @@ bu ölçüm değerlendirme **mantığını** sınar; gerçek ud kayıtlarıyla d
 | Atlanan nota yakalama (doğru notada) | 98% | 94% | 95% |
 | Atlama/fazla sonrası doğru notalarda alarm | 0% | 2% | 9% |
 | **Uyarı kesinliği** (kırmızıların gerçekten hatalı notada olanı) | 92% | 78% | 53% |
-| Fazla nota yakalama (senaryo) | 75% | 67% | 63% |
+| Fazla nota yakalama (senaryo) | 75% | 64% | 63% |
 | Fazla nota yokken "fazla" deme (senaryo) | 0% | 1% | 0% |
-| Ritim hatası (≥ 80 ms) yakalama | 85% | 95% | 81% |
+| Ritim hatası (≥ 80 ms) yakalama | 80% | 90% | 78% |
 | Zamanında notaya (< 40 ms) ritim uyarısı | 0% | 1% | 2% |
 | Zaman ölçüm hatası medyanı | 4 ms | 4 ms | 5 ms |
-| Genel karar doğru (başarılı/başarısız) | 52% | 48% | 52% |
+| Genel karar doğru (başarılı/başarısız) | 52% | 49% | 52% |
 | Haksız "başarısız" (gerçekte başarılı) | 0% | 0% | 3% |
 | Haksız "başarılı" (gerçekte hatalı) | 72% | 78% | 73% |
 | Tamamen doğru rapor (senaryo) | 90% | 68% | 53% |

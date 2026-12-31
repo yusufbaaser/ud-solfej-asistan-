@@ -1,6 +1,6 @@
 # Değerlendirme ölçümü: v2_tohum777
 
-Üretim: `node test/olc.js --ad v2_tohum777 --tohum 777 --isci 3` · tohum 777 · 630 senaryo · 222 sn · 2200 SymbTr eseri
+Üretim: `node test/olc.js --ad v2_tohum777 --tohum 777 --isci 2` · tohum 777 · 630 senaryo · 308 sn · 2200 SymbTr eseri
 
 Ölçülen sistem: `icraDegerlendir` (ham ses, vuruş tespiti, toleranslı hizalama). Sinyaller sentetiktir (test/sentez.js):
 bu ölçüm değerlendirme **mantığını** sınar; gerçek ud kayıtlarıyla doğrulanmadıkça akustik sağlamlık iddiası taşımaz.
@@ -13,20 +13,20 @@ bu ölçüm değerlendirme **mantığını** sınar; gerçek ud kayıtlarıyla d
 | **Doğru rapor** (nota başına, ±0,5 koma) | 100% | 99% | 98% |
 | **Yanlış alarm** (doğru çalınan notaya kırmızı) | 0% | 1% | 2% |
 | Kusursuz çalışta en az bir yanlış alarm | 3% | 0% | 3% |
-| Perde hatası yakalama | 100% | 100% | 99% |
+| Perde hatası yakalama | 100% | 99% | 99% |
 | Oktav hatası yakalama | 100% | 100% | 97% |
-| Atlanan nota yakalama (doğru notada) | 100% | 96% | 98% |
+| Atlanan nota yakalama (doğru notada) | 100% | 96% | 100% |
 | Atlama/fazla sonrası doğru notalarda alarm | 0% | 0% | 2% |
 | **Uyarı kesinliği** (kırmızıların gerçekten hatalı notada olanı) | 95% | 91% | 85% |
-| Fazla nota yakalama (senaryo) | 84% | 78% | 73% |
+| Fazla nota yakalama (senaryo) | 80% | 78% | 70% |
 | Fazla nota yokken "fazla" deme (senaryo) | 0% | 0% | 0% |
-| Ritim hatası (≥ 80 ms) yakalama | 86% | 88% | 89% |
+| Ritim hatası (≥ 80 ms) yakalama | 86% | 82% | 84% |
 | Zamanında notaya (< 40 ms) ritim uyarısı | 0% | 0% | 0% |
 | Zaman ölçüm hatası medyanı | 4 ms | 4 ms | 4 ms |
 | Genel karar doğru (başarılı/başarısız) | 45% | 48% | 46% |
 | Haksız "başarısız" (gerçekte başarılı) | 0% | 3% | 2% |
 | Haksız "başarılı" (gerçekte hatalı) | 81% | 76% | 78% |
-| Tamamen doğru rapor (senaryo) | 97% | 95% | 89% |
+| Tamamen doğru rapor (senaryo) | 97% | 94% | 90% |
 | Koma hatası medyanı (eşleşen notalar) | 0.00 | 0.02 | 0.03 |
 
 ## Kare düzeyinde perde tespiti (YIN, segmentlemeden önce)
@@ -57,7 +57,7 @@ Yalnız perdesi doğru çalınan senaryolar (temiz + zaman). "Tekrarlı": ölç�
 | temiz | 100% | 100% | 100% | 0% | 0% | 0% |
 | perde | 100% | 100% | 99% | 0% | 1% | 1% |
 | oktav | 100% | 99% | 99% | 0% | 2% | 1% |
-| atlama | 100% | 99% | 98% | 0% | 0% | 1% |
+| atlama | 100% | 99% | 99% | 0% | 0% | 1% |
 | fazla | 100% | 100% | 97% | 0% | 0% | 3% |
 | zaman | 98% | 98% | 97% | 2% | 2% | 3% |
 | karisik | 100% | 99% | 99% | 0% | 1% | 1% |
