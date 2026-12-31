@@ -13,7 +13,7 @@ function cal(hz, kosul, tini) {
   const iz = new A.AkortIzleyici({ teller, mod: 'oto' }), [lo, hi] = iz.aralik(), cikti = [];
   for (let i = 0; i + N <= x.length; i += SR / 20) {
     const c = A.akortCerceve(x.subarray(i, i + N), SR, lo, hi), o = iz.olcum(i / SR, c.rms, c.freq, c.prob);
-    if (o.ses) cikti.push({ bos: A.bosTelMi(o.cent, c.alt), kararli: o.kararli, tel: o.tel, cent: o.cent });
+    if (o.ses) cikti.push({ bos: A.bosTelMi(o.cent, c), kararli: o.kararli, tel: o.tel, cent: o.cent });
   }
   return cikti;
 }

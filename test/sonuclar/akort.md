@@ -1,6 +1,6 @@
 # Akort aleti ölçümü: akort
 
-Tohum 2026, her durum 2 tekrar, ideal 196, gercekci 196, zor 196 senaryo, 64 sn.
+Tohum 2026, her durum 2 tekrar, ideal 196, gercekci 196, zor 196 senaryo, 73 sn.
 Sapmalar (cent): -250, -120, -40, -15, -8, -4, -2, 0, 2, 4, 8, 15, 40, 120. Kare: 4096 örnek @ 48000 Hz, ~30 Hz. ✓ eşiği ±3 cent, 0.5 sn.
 
 | Ölçüt | ideal | gercekci | zor |
@@ -13,9 +13,9 @@ Sapmalar (cent): -250, -120, -40, -15, -8, -4, -2, 0, 2, 4, 8, 15, 40, 120. Kare
 | İlk okuma (sn, vuruştan sonra, medyan) | 0.15 | 0.15 | 0.15 |
 | Okunabilir süre (sn, medyan) | 1.5 | 1.0 | 0.6 |
 | Okunabilir süre (sn, en kısa %10) | 1.1 | 0.8 | 0.5 |
-| Otomatik: doğru tel | 100% | 100% | 100% |
+| Otomatik: doğru tel | 99% | 100% | 100% |
 | Otomatik: "emin değilim" | 0% | 0% | 0% |
-| Otomatik: oktav hatası | 0% | 0% | 0% |
+| Otomatik: oktav hatası | 1% | 0% | 0% |
 | Otomatik: başka yanlış tel | 0% | 0% | 0% |
 | Yanlış ✓ (sapma ≥ 8 cent) | 0% | 0% | 0% |
 | Kaçan ✓ (sapma ≤ 2 cent) | 0% | 0% | 26% |

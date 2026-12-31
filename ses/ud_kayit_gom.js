@@ -8,7 +8,7 @@
 const fs = require('fs'), path = require('path');
 const { MPEGDecoder } = require('mpg123-decoder');
 const { createOggEncoder } = require('wasm-media-encoders');
-const { yinDetect } = require(path.join(__dirname, '..', 'analiz.js'));
+const { yinDetect, akortYin } = require(path.join(__dirname, '..', 'analiz.js'));
 
 const SURE = 1.8;          // örnek uzunluğu (sn); sonrası zaten duyulmaz
 const YAVASLAT = 8;        // dB/sn: kaynaktaki yapay sönüm hızlı (~28 dB/sn), gerçek uda yaklaştırılır
@@ -38,7 +38,16 @@ const RMS = 0.14;          // ilk 0,3 sn (sentez ud sesiyle aynı seviye)
     const fr = [];
     for (let t = 0.08; t < 0.8; t += 0.04){ const i = Math.round(t * sr), r = yinDetect(y.subarray(i, i + 4096), sr); if (r.freq > 50) fr.push(r.freq); }
     fr.sort((p, q) => p - q);
-    const f = fr[fr.length >> 1], yakin = fr.filter(q => Math.abs(1200 * Math.log2(q / f)) < 15).length / fr.length;
+    let f = fr[fr.length >> 1];
+    const oran = a => a.filter(q => Math.abs(1200 * Math.log2(q / f)) < 15).length / a.length;
+    let yakin = oran(fr);
+    if (yakin < 0.8){
+      // Pes notada temel ses zayıf, 2. harmonik baskındır; YIN iki oktav arasında gidip gelir. 3. ve 5. harmonikler
+      // (spektrumda bakıldı) alt oktavı doğruluyor: aramayı pes tellerin aralığıyla sınırla.
+      const pes = [];
+      for (let t = 0.08; t < 0.8; t += 0.04){ const i = Math.round(t * sr), r = akortYin(y.subarray(i, i + 8192), sr, 60, 125); if (r.freq) pes.push(r.freq); }
+      pes.sort((p, q) => p - q); f = pes[pes.length >> 1]; yakin = pes.length ? oran(pes) : 0;
+    }
     if (!f || yakin < 0.8){ console.log('atlandı', (s / sr).toFixed(1) + ' sn', f && f.toFixed(1), 'kararlılık', yakin.toFixed(2)); continue; }
     for (let i = 0; i < n; i++) y[i] *= Math.pow(10, YAVASLAT * i / sr / 20);
     let q = 0; const m = Math.round(0.3 * sr); for (let i = 0; i < m; i++) q += y[i] ** 2;

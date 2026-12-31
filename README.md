@@ -98,7 +98,7 @@ Ayrıntı için [`ornekler/BENIOKU.txt`](ornekler/BENIOKU.txt) dosyasına bakın
 
 ### Solfej sesleri
 
-Ud sesinin varsayılanı gerçek ud kaydıdır: Freesound'dan **[Oud.wav](https://freesound.org/s/160461/)** (CC0; yükleyen kişi kısa ud örneklerini sampler'da uzatmış ve sönümünü yapay vermiştir). `ses/ud_kayit_gom.js` kayıttan 15 notayı keser, sönümü biraz yavaşlatır ve `index.html`'e gömer; uygulama her perde için en yakın notayı çalma hızını değiştirerek komasına ayarlar. Ayarlardan sentez ud sesine geçilebilir.
+Ud sesinin varsayılanı gerçek ud kaydıdır: Freesound'dan **[Oud.wav](https://freesound.org/s/160461/)** (CC0; yükleyen kişi kısa ud örneklerini sampler'da uzatmış ve sönümünü yapay vermiştir). `ses/ud_kayit_gom.js` kayıttan 17 notayı keser, sönümü biraz yavaşlatır ve `index.html`'e gömer; uygulama her perde için en yakın notayı çalma hızını değiştirerek komasına ayarlar. Ayarlardan sentez ud sesine geçilebilir.
 
 Solfej heceleri Piper Türkçe **fettah** sesiyle üretilmiştir ([rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices); eğitim veri seti CC0, NabuCasa voice-datasets). Ses modeli İngilizce *lessac* sesinden ince ayarla eğitilmiştir ve Piper bu temel modeli araştırma kullanımıyla sınırlar; bu proje ticari olmayan bir bitirme tezidir. Uygulamaya yalnızca üretilmiş hece örnekleri gömülmüştür, model dahil değildir.
 

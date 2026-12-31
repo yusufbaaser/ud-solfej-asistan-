@@ -225,7 +225,7 @@
     yayilimMax: 8,      // pencere içi yayılım bunun altındaysa ölçüm kararlı (cent)
     tol: 3, bekle: 0.5,   // bekle: akortta toplam kalma süresi; vuruşlar arası sessizlik sayacı sıfırlamaz
     bosTel: 70,         // sürekli açık cihaz: boş tele bundan uzak ses (cent) perdeye basılı notadır; ilk perde ~90 cent
-    ustEsik: 0.15,      // periyodun 1/2–1/4'ü bundan iyi uyuyorsa ses arama aralığının üstünde (gerçek boş telde ≥ 0,29 ölçüldü)
+    oktavFark: 0.08,    // periyodun yarısı ile kendisi arasındaki uyum farkı bundan büyükse asıl perde pes olandır
     belirsiz: 230,      // otomatik modda en yakın tele bundan uzaksa "hangi tel, emin değilim"
   };
   const AKORT_SIRA = [2, 1, 0, 3, 4, 5];       // önce Dügâh (La, referans tel), sonra diğerleri
@@ -254,6 +254,14 @@
       let mn = 1; for (let t = tMin; t < tMax; t++) if (c[t] < mn) { mn = c[t]; tau = t; }
       if (tau < 0 || mn > 0.4) return { freq: 0, prob: 0 };
     }
+    // Pes tellerde temel ses zayıf, 2. harmonik baskındır: yarı periyot da eşiği geçer ve ses bir oktav tiz okunur
+    // (gerçek kayıtta c ≈ 0,12; tam periyotta ≈ 0,005). İki kat periyot belirgin biçimde daha iyiyse asıl perde odur.
+    while (true) {
+      const o = 2 * tau; let en = -1;
+      for (let t = o - 3; t <= Math.min(tMax - 1, o + 3); t++) if (en < 0 || c[t] < c[en]) en = t;
+      if (en < 0 || c[tau] - c[en] < AKORT.oktavFark || c[en] > c[tau] / 2) break;
+      tau = en;
+    }
     // Periyodun 1/2, 1/3, 1/4'ü ne kadar iyi uyuyor (küçük = iyi). Önceki tel hâlâ tınlarken YIN iki sesin ortak
     // katına (alt oktava) düşebilir; icra değerlendirmesi belirsizliği bu değerlerle çözer.
     const alt = [2, 3, 4].map(b => {
@@ -278,8 +286,8 @@
   }
 
   // Sürekli açık cihaz için: okunan ses boş bir telin sesi mi? Tiz perdeler arama aralığının dışında kalıp bir oktav
-  // alttan okunur (440 Hz → 220 = boş Re teli); `alt` bunu ele verir.
-  const bosTelMi = (cent, alt) => Math.abs(cent) <= AKORT.bosTel && !(alt && Math.min(...alt) < AKORT.ustEsik);
+  // alttan okunur (440 Hz → 220 = boş Re teli): o zaman periyodun yarısı da kendisi kadar iyi uyar.
+  const bosTelMi = (cent, c) => Math.abs(cent) <= AKORT.bosTel && !(c.alt && Math.min(...c.alt) - (1 - c.prob) < AKORT.oktavFark);
 
   // Tek akort çerçevesi: { rms, freq (0 = yok), prob }. Sessizlikte YIN hiç çalıştırılmaz.
   function akortCerceve(buf, sr, fMin, fMax) {
@@ -303,7 +311,7 @@
     this.sifirla();
   }
   AkortIzleyici.prototype.sifirla = function () {
-    this.pencere = []; this.sesBas = null; this.tutma = 0; this.tutmaTel = null; this.tel = null; this.oncekiSes = false;
+    this.pencere = []; this.sesBas = null; this.tutma = 0; this.tutmaTel = null; this.tel = null; this.oncekiSes = false; this.sonF = 0;
   };
   AkortIzleyici.prototype.telSec = function (i) { this.mod = 'elle'; this.secili = i; this.sifirla(); };
   AkortIzleyici.prototype.modSec = function (m) { this.mod = m; this.sifirla(); };
@@ -335,8 +343,14 @@
     // Sessizlik ölçüm penceresini temizler ama akortta geçen süreyi (tutma) sıfırlamaz:
     // tel hızlı sönümlenir, öğrenci teli tekrar çalar; ✓ birden çok vuruşta birikebilir.
     if (!(rms > kapi && freq > 0 && prob > AKORT.probMin)) {
-      this.pencere = []; this.sesBas = null; this.oncekiSes = false;
+      this.pencere = []; this.sesBas = null; this.oncekiSes = false; this.sonF = 0;
       return { ses: false, taban: this.taban };
+    }
+    // Pes tel sönerken okuma bir oktav tize atlayabilir (bam Mi → öbür Mi). Yeni vuruş yoksa (ses yükselmediyse) aynı teldir.
+    if (!this.sonF || rms > this.dip * 1.4) { this.sonF = 0; this.dip = rms; }
+    else {
+      if (Math.abs(centFark(freq, this.sonF) - 1200) < 60) freq /= 2;
+      this.dip = Math.min(this.dip, rms);
     }
     if (this.sesBas == null) this.sesBas = t;
     if (t - this.sesBas < AKORT.atakAtla) return { ses: false, taban: this.taban };
@@ -362,6 +376,7 @@
     const cent = centFark(f, this.teller[ti].hz), ac = Math.abs(cent);
     const belirsiz = this.mod === 'oto' && ac > AKORT.belirsiz;
     const kararli = fs.length >= 3 && centFark(fs[fs.length - 1], fs[0]) < AKORT.yayilimMax;
+    if (kararli) this.sonF = f;                  // vuruş anının dalgalı okuması referans olmaz
     let yeniTamam = false;
     if (!belirsiz && kararli && ac <= this.tol) {
       this.tutma += sayDt;

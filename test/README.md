@@ -114,15 +114,19 @@ Aynı ses kümesinde eski (v1) ve yeni yöntem:
 | Küme | gerçekçi: yanlış alarm | doğru rapor | uyarı kesinliği | zor: yanlış alarm | doğru rapor | uyarı kesinliği |
 |---|---|---|---|---|---|---|
 | v1, sentetik tel | 39% | 59% | 15% | 69% | 30% | 11% |
-| **v2, sentetik tel** | 0% | 100% | 97% | 1% | 99% | 89% |
-| v2, sentetik tel, görülmemiş tohum 777 | 1% | 99% | 92% | 1% | 98% | 85% |
+| **v2, sentetik tel** | 1% | 99% | 93% | 1% | 99% | 89% |
+| v2, sentetik tel, tohum 777 | 1% | 99% | 91% | 2% | 98% | 85% |
 | v1, gerçek ud kaydı | 42% | 54% | 15% | 61% | 35% | 12% |
-| **v2, gerçek ud kaydı** | 2% | 92% | 80% | 5% | 87% | 61% |
-| v2, gerçek ud kaydı, tohum 777 | 2% | 93% | 79% | 7% | 86% | 54% |
+| **v2, gerçek ud kaydı** | 2% | 92% | 80% | 5% | 87% | 62% |
+| v2, gerçek ud kaydı, tohum 777 | 2% | 93% | 78% | 7% | 86% | 53% |
 
 "Gerçek ud kaydı": notalar index.html'deki CC0 ud kayıtlarından (`ud_tini/kayit_coz.js`, sonra `olc.js --tini kayit`);
 icra, oda ve gürültü yine benzetimdir. **Gerçek bir öğrencinin mikrofon kaydıyla henüz doğrulanmadı.**
 Eşikler tohum 2026 ile ayarlandı; 777 yalnız kontrol içindir (oktav düzeltmesi yapılırken 777'ye bakılmadı).
+
+2026-12-31: gerçek kayda iki pes nota daha eklendi (77,8 ve 103,8 Hz) ve v2 kümeleri yeniden ölçüldü. Bu notalar akort aletinde
+bir hatayı gösterdi: temel sesi zayıf pes tel bir oktav tiz okunuyordu. `akortYin` iki kat periyodu, `AkortIzleyici` sönen teldeki
+oktav atlamasını denetliyor artık. Bir oktav pes çalma hatasını yakalama gerçek tınıda %60–83'e indi (pes notada oktav belirsiz).
 
 Bilinen sınırlar: fazla notaların bir kısmı bilerek kaçırılır (olmayan fazla nota uyarısı daha zararlı);
 "başarılı" kararı hâlâ notaların %80'i kuralıdır, tek hatalı ölçü de geçebilir.

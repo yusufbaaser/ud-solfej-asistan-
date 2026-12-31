@@ -3,13 +3,13 @@
 const fs = require('fs'), http = require('http'), os = require('os'), path = require('path'), { spawn } = require('child_process');
 const KOK = path.join(__dirname, '../..');
 const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'];
-// istek: [{ tur: 'ud' | 'solfej', notalar: [{ koma, ad }], aralik, sure }] → Float32Array listesi (48 kHz)
+// istek: [{ tur: 'ud' | 'solfej' | 'akort', notalar: [{ koma, ad }] (akort: [{ hz }]), aralik, sure }] → Float32Array listesi (48 kHz)
 module.exports = async function uret(istekler) {
   const kapi = `window.__ispat = async q => {
     const SR = 48000; ctx = new OfflineAudioContext(1, Math.ceil((q.notalar.length * q.aralik + 0.5) * SR), SR);
     await loadSolfejSamples(); while (kayitBuf.length < UD_KAYIT.length) await new Promise(r => setTimeout(r, 50));
     q.notalar.forEach((n, i) => { const o = { k53: n.koma, kAE: n.koma, name: n.ad, rest: false }, t = 0.2 + i * q.aralik;
-      if (q.tur === 'ud') tone(freqOf(o), t, q.sure, ctx.destination); else singSolfej(o, t, q.sure, ctx.destination, true); });
+      if (q.tur === 'akort') pluck(n.hz, t, q.sure, ctx.destination, false); else if (q.tur === 'ud') tone(freqOf(o), t, q.sure, ctx.destination); else singSolfej(o, t, q.sure, ctx.destination, true); });
     const d = (await ctx.startRendering()).getChannelData(0), v = new Int16Array(d.length);
     for (let i = 0; i < d.length; i++) v[i] = Math.max(-1, Math.min(1, d[i])) * 32767;
     const b = new Uint8Array(v.buffer); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));

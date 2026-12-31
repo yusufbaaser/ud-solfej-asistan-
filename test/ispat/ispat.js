@@ -25,13 +25,15 @@ async function sesler() {
   const notalar = [...gor].sort((a, b) => a[0] - b[0]).map(([koma, ad]) => ({ koma, ad: HECE[ad[0]] || ad, sembol: ad }));
   const bozuk = notalar.map(n => ({ ...n, koma: n.koma + 1 }));   // sağlama: bilerek 1 koma tiz çalınır, Praat görmeli
   // Solfejde vibrato her çalışta rastgele değişir: beş kez söyletilir
-  const [ud, kontrol, ...solfej] = await uret([{ tur: 'ud', notalar, aralik: 1.5, sure: 1.2 }, { tur: 'ud', notalar: bozuk, aralik: 1.5, sure: 1.2 }, ...Array(5).fill({ tur: 'solfej', notalar, aralik: 1.8, sure: 1.6 })]);
+  const teller = [...A.akortTelleri('mi', A.BOLAHENK, 'esit'), A.akortTelleri('fa', A.BOLAHENK, 'esit')[5]];   // akort cihazında tele dokununca çalan ses
+  const [ref, ud, kontrol, ...solfej] = await uret([{ tur: 'akort', notalar: teller.map(t => ({ hz: t.hz })), aralik: 2.4, sure: 2 }, { tur: 'ud', notalar, aralik: 1.5, sure: 1.2 }, { tur: 'ud', notalar: bozuk, aralik: 1.5, sure: 1.2 }, ...Array(5).fill({ tur: 'solfej', notalar, aralik: 1.8, sure: 1.6 })]);
   const olc = async (ad, x, aralik, a, b, oktav) => {
     const f = await praat(ad, x, notalar.map((n, i) => [0.2 + i * aralik + a, 0.2 + i * aralik + b, 60, 700]));
     return notalar.map((n, i) => ({ ...n, kuram: kuram(n.koma), praat: f[i], fark: oktav ? oktavsiz(cent(f[i], kuram(n.koma))) : cent(f[i], kuram(n.koma)) }));
   };
+  const fr = await praat('akort_referans', ref, teller.map((t, i) => [0.3 + i * 2.4, 1.3 + i * 2.4, t.hz * 0.8, t.hz * 1.25]));
   const [u, b, ...s] = await Promise.all([olc('uygulama_ud', ud, 1.5, 0.1, 1.0, false), olc('kontrol_1koma_bozuk', kontrol, 1.5, 0.1, 1.0, false), ...solfej.map((x, i) => olc('uygulama_solfej_' + (i + 1), x, 1.8, 0.3, 1.2, true))]);
-  return { ud: u, solfej: s, bozuk: b };
+  return { ud: u, solfej: s, bozuk: b, referans: teller.map((t, i) => ({ tel: `${t.no}. ${t.nota}`, hz: t.hz, praat: fr[i], fark: cent(fr[i], t.hz) })) };
 }
 const klasor = path.join(KOK, 'test/cikti/ud_kayit');
 const ornekler = () => fs.readdirSync(klasor).map(f => ({ f: parseFloat(f), ...wavOku(path.join(klasor, f)) }));
@@ -75,7 +77,7 @@ async function degerlendirme(orn) {
 (async () => {
   const t0 = Date.now(), orn = ornekler();
   const [s, a, d] = await Promise.all([sesler(), akort(orn), degerlendirme(orn)]);
-  const K = 1200 / 53, o = { ud: ozet(s.ud.map(q => q.fark)), solfej: ozet(s.solfej.flat().map(q => q.fark)), akort: ozet(a.map(q => q.fark)), degerlendirme: ozet(d.map(q => q.biz == null ? NaN : (q.biz - q.praat) * K)) };
+  const K = 1200 / 53, o = { ud: ozet(s.ud.map(q => q.fark)), solfej: ozet(s.solfej.flat().map(q => q.fark)), referans: ozet(s.referans.map(q => q.fark)), akort: ozet(a.map(q => q.fark)), degerlendirme: ozet(d.map(q => q.biz == null ? NaN : (q.biz - q.praat) * K)) };
   const ayni = d.filter(q => q.biz != null && (Math.abs(q.biz) < 2.5) === (Math.abs(q.praat) < 2.5)).length;
   fs.writeFileSync(path.join(KOK, 'test/sonuclar/ispat.json'), JSON.stringify({ o, ayni, s, a, d }, null, 1));
   const sat = (ad, q) => `| ${ad} | ${q.n} | ${v2(q.medyan)} | ${v2(q.y95)} | ${v2(q.enCok)} |`, v2 = x => x.toFixed(2).replace('.', ',');
@@ -89,6 +91,7 @@ Uygulama perdeyi YIN ile ölçer; Praat bağımsız yazılmış ayrı bir progra
 |---|---|---|---|---|
 ${sat('Ud sesi: çalınan perde ile kuramsal perde', o.ud)}
 ${sat('Solfej sesi: söylenen perde ile kuramsal perde (5 söyleyiş; oktav farkı sayılmaz)', o.solfej)}
+${sat('Akort cihazının tel sesleri: çalınan ile hedef frekans', o.referans)}
 ${sat('Akort aleti: bizim okuma ile Praat', o.akort)}
 ${sat('Kayıt değerlendirme: bizim koma sapması ile Praat', o.degerlendirme)}
 
