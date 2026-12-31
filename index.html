@@ -281,7 +281,8 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
 .sn-tel{font-weight:500;letter-spacing:0;font-size:11px}
 #neckInfo{min-height:46px}
 #micPanel{background:var(--bg);border-radius:14px;padding:16px}
-#recBtn.kayitta{background:#c0392b;border-color:#c0392b;color:#fff}
+#recResult audio{display:block;width:100%;max-width:460px;margin:4px 0 10px}
+#recBtn.kayitta,#serbestBtn.kayitta{background:#c0392b;border-color:#c0392b;color:#fff}
 #recResult tbody{display:flex;flex-wrap:wrap;gap:6px}
 #recResult tr{display:flex;flex-direction:column;align-items:center;min-width:84px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 10px}
 #recResult td,#recResult td:first-child{border:0;padding:0;width:auto}
@@ -450,7 +451,8 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
           <button id="olcuIleri" aria-label="Sonraki ölçü">▶</button>
         </div>
         <button id="olcuDinle">🔊 Ölçüyü dinle</button>
-        <button id="recBtn">🔴 Kaydet ve değerlendir</button>
+        <button id="serbestBtn" title="İstediğini çal, sonra dinle. Puan ve düzeltme yok.">🎙 Kendini kaydet</button>
+        <button id="recBtn" title="Metronomla seçili ölçüyü çal; perdeni ve ritmini değerlendireyim.">🔴 Kaydet ve değerlendir</button>
       </div>
       <div class="row">
         <label for="paySel" style="font-size:13px" class="muted">Hata payı</label>
@@ -460,7 +462,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
         </select>
         <span class="muted" style="font-size:12px">Perde bundan fazla kayarsa kırmızı olur. Değiştirince son kaydın yeniden değerlendirilir.</span>
       </div>
-      <p id="recStatus" class="muted">Ölçüyü seç, dinle, sonra metronoma uyarak çal; perdelerini değerlendireyim.</p>
+      <p id="recStatus" class="muted">Önce rahatça çalış: <b>Kendini kaydet</b> yalnız dinlemen içindir, puan vermez. Hazır olunca <b>Kaydet ve değerlendir</b>.</p>
       <div id="recResult" hidden></div>
       <div class="row">
         <button id="akortBtn2" title="Kayıttan önce udunu akort et">🎻 Udu akort et</button>
@@ -689,7 +691,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     $('ttl').textContent = f.eser || f.file.name;
     pickedSeq = selectFingers(notes);  // parmak/tel/pozisyon planı
     computeMeasures();  // ölçü sınırları (Öğren modunda 3× için)
-    olcuSec(0); $('recResult').hidden = true;
+    olcuSec(0); dinletKapat(); $('recResult').hidden = true;
     drawRoll(-1); renderScale(); renderLyrics();
     renderStrip();  // karaoke parmak şeridi
     setNow(null);
@@ -1737,7 +1739,8 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   let kendiSes = [];
   const sesNot = (t0, t1, dest) => { kendiSes.push({ t0, t1, dest }); };
   function uygulamaCaliyor(){
-    const t = ctx.currentTime;
+    const t = ctx.currentTime, a = $('recResult').querySelector('audio');
+    if (a && !a.paused) return true;                        // öğrenci kendi kaydını dinliyor
     kendiSes = kendiSes.filter(s => s.t1 + 0.35 > t);
     return kendiSes.some(s => s.t0 - 0.05 < t && (s.dest === ctx.destination || s.dest === master || s.dest === cikis3x));
   }
@@ -2126,7 +2129,8 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   // ---------- Kayıt + değerlendirme ----------
   // Ham ses AudioWorklet ile kesintisiz toplanır (ekran karelerine bağlı değil). 4 vuruş sayımdan sonra öğrenci
   // aktif ölçüyü çalar, ölçü süresi dolunca kayıt kendiliğinden biter. Hesap: Analiz.icraDegerlendir (perde + ritim).
-  let micKayitIcin = false, recording = false, recNode = null, recParca = [], recIlk = null, recZaman = [], recGirisT = 0, recOlcu = [], sonKayit = null;
+  let micKayitIcin = false, recording = false, recNode = null, recParca = [], recIlk = null, recZaman = [], recGirisT = 0, recOlcu = [], sonKayit = null, recSerbest = false, dinletUrl = null;
+  const SERBEST_SURE = 180;            // değerlendirmesiz kayıt en çok (sn)
   const KAYIT_WORKLET = `registerProcessor('kayit', class extends AudioWorkletProcessor {
     constructor(){ super(); this.b = new Float32Array(2048); this.n = 0; }
     process(g){ const x = g[0][0];
@@ -2144,7 +2148,8 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   }
   const hedefOlcu = () => notes.length && measures.length > 1 ? notes.slice(measures[seciliOlcu], measures[seciliOlcu + 1]) : [];
   let recHazirlaniyor = false;
-  async function recBasla(){
+  // serbest: öğrenci yalnız kendini dinlemek için kaydeder; sayım, metronom ve değerlendirme yoktur.
+  async function recBasla(serbest = false){
     if (recHazirlaniyor) return;
     recHazirlaniyor = true;
     try{
@@ -2155,10 +2160,19 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
       if (!micAcik){ $('recStatus').textContent = $('micStatus').textContent; return; }   // mikrofon izni yoksa
       try{ await workletYukle(); }
       catch(e){ $('recStatus').textContent = 'Bu tarayıcıda ses kaydı başlatılamadı (' + (e.name || e.message) + ').'; if (micKayitIcin) micDur(); return; }
-      recParca = []; recIlk = null; recording = true; $('recResult').hidden = true;
+      recParca = []; recIlk = null; recording = true; recSerbest = serbest; dinletKapat(); $('recResult').hidden = true;
       recNode = new AudioWorkletNode(ctx, 'kayit', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
       recNode.port.onmessage = e => { if (!recording) return; if (recIlk == null) recIlk = e.data.t; recParca.push(e.data.x); };
       micSource.connect(recNode);
+      $(serbest ? 'recBtn' : 'serbestBtn').disabled = true;
+      if (serbest){
+        $('serbestBtn').textContent = '⏹ Durdur ve dinle'; $('serbestBtn').classList.add('kayitta');
+        recOlcu = []; recGirisT = ctx.currentTime;
+        const yaz = () => { const g = Math.floor(ctx.currentTime - recGirisT);
+          $('recStatus').textContent = `Kaydediyorum… ${Math.floor(g / 60)}:${String(g % 60).padStart(2, '0')} · İstediğini çal, bitince durdur.`;
+          if (g >= SERBEST_SURE) recBitir(); else recZaman.push(setTimeout(yaz, 500)); };
+        yaz(); return;
+      }
       $('recBtn').textContent = '⏹ Durdur ve değerlendir'; $('recBtn').classList.add('kayitta');
       metStart();                           // seçili BPM'de sayım + tempo referansı
       const vurus = 60 / siraBpm, ilkTik = ctx.currentTime + 0.12, olcu = recOlcu = hedefOlcu().map(n => ({ ...n }));   // kopya: eser/tempo sonradan değişse de hedef sabit
@@ -2177,30 +2191,49 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
     recZaman.forEach(clearTimeout); recZaman = [];
     try{ micSource.disconnect(recNode); }catch(e){}
     recNode.port.onmessage = null; recNode = null;
-    $('recBtn').textContent = '🔴 Kaydet ve değerlendir'; $('recBtn').classList.remove('kayitta');
+    $('recBtn').textContent = '🔴 Kaydet ve değerlendir'; $('serbestBtn').textContent = '🎙 Kendini kaydet';
+    for (const id of ['recBtn', 'serbestBtn']){ $(id).classList.remove('kayitta'); $(id).disabled = false; }
     if (micKayitIcin && micAcik) micDur();
-    $('recStatus').textContent = 'Değerlendiriliyor…';
+    $('recStatus').textContent = recSerbest ? 'Hazırlanıyor…' : 'Değerlendiriliyor…';
     // Sayımı at: girişten 0,4 sn önce başla (erken girene pay)
     const tum = new Float32Array(recParca.reduce((s, p) => s + p.length, 0)); let i = 0;
     for (const p of recParca){ tum.set(p, i); i += p.length; }
     recParca = [];
     const bas = recIlk == null ? 0 : Math.max(0, Math.round((recGirisT - 0.4 - recIlk) * ctx.sampleRate));
-    sonKayit = { x: tum.subarray(Math.min(bas, tum.length)), sr: ctx.sampleRate, bpm: siraBpm, olcu: seciliOlcu + 1, notlar: recOlcu };
-    setTimeout(analizEt, 30);               // önce "Değerlendiriliyor…" ekrana gelsin
+    sonKayit = { x: tum.subarray(Math.min(bas, tum.length)), sr: ctx.sampleRate, bpm: siraBpm, olcu: seciliOlcu + 1, notlar: recOlcu, serbest: recSerbest };
+    setTimeout(recSerbest ? serbestGoster : analizEt, 30);               // önce "Değerlendiriliyor…" ekrana gelsin
   }
-  function kayitIndir(){
-    const { x, sr, bpm, olcu } = sonKayit, v = new DataView(new ArrayBuffer(44 + x.length * 2));
+  function wavBlob(x, sr, kazanc = 1){
+    const v = new DataView(new ArrayBuffer(44 + x.length * 2));
     const yaz = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
     yaz(0, 'RIFF'); v.setUint32(4, 36 + x.length * 2, true); yaz(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
     v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); yaz(36, 'data'); v.setUint32(40, x.length * 2, true);
-    for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
-    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }));
-    a.href = url; a.download = `ud-kaydi_olcu${olcu}_${bpm}bpm.wav`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i] * kazanc)) * 32767, true);
+    return new Blob([v.buffer], { type: 'audio/wav' });
   }
-  const INDIR_HTML = '<div style="margin-top:10px"><button id="kayitIndir">⬇ Kaydı WAV indir</button></div>';
+  function kayitIndir(){
+    const { x, sr, bpm, olcu, serbest } = sonKayit;
+    const a = document.createElement('a'), url = URL.createObjectURL(wavBlob(x, sr));
+    a.href = url; a.download = serbest ? 'ud-kaydi_serbest.wav' : `ud-kaydi_olcu${olcu}_${bpm}bpm.wav`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+  // Öğrenci kendini dinlesin. Sessiz kayıt dinlerken yükseltilir (en çok 10 kat); indirilen dosya ham kalır.
+  const kayitTepe = () => sonKayit.x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  function dinletKapat(){
+    const a = $('recResult').querySelector('audio'); if (a){ a.pause(); a.removeAttribute('src'); }
+    if (dinletUrl){ URL.revokeObjectURL(dinletUrl); dinletUrl = null; }
+  }
+  function serbestGoster(){
+    if (kayitTepe() < 0.003){ sonucGoster('<div class="muted">Ses gelmedi. Mikrofonu denetle, daha yakın çal.</div>', ''); return; }
+    sonucGoster('', 'Kaydın hazır. Dinle, istersen yeniden kaydet. Hazır olunca Kaydet ve değerlendir.');
+  }
+  const INDIR_HTML = '<div style="margin-top:10px"><div class="muted">Kendini dinle</div><audio controls></audio><button id="kayitIndir">⬇ Kaydı WAV indir</button></div>';
   function sonucGoster(html, durum){
+    dinletKapat();
     $('recResult').innerHTML = html + INDIR_HTML; $('recResult').hidden = false; $('recStatus').textContent = durum;
     $('kayitIndir').onclick = kayitIndir;
+    const a = $('recResult').querySelector('audio');
+    dinletUrl = URL.createObjectURL(wavBlob(sonKayit.x, sonKayit.sr, Math.min(10, 0.9 / Math.max(0.001, kayitTepe()))));
+    a.src = dinletUrl; a.onplay = () => { if (playing) stop(); };       // eserle üst üste çalmasın
   }
   // Son kaydı beklenen ölçü notalarıyla karşılaştırır ve sonucu gösterir.
   function analizEt(){
@@ -2247,9 +2280,10 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   try { const p = localStorage.getItem('hataPayi'); if (Object.hasOwn(Analiz.HATA_PAYI, p)) $('paySel').value = p; } catch (e) {}
   $('paySel').onchange = () => {
     try { localStorage.setItem('hataPayi', $('paySel').value); } catch (e) {}
-    if (sonKayit && !recording && !$('recResult').hidden) analizEt();
+    if (sonKayit && !sonKayit.serbest && !recording && !$('recResult').hidden) analizEt();
   };
   $('recBtn').onclick = () => recording ? recBitir() : recBasla();
+  $('serbestBtn').onclick = () => recording ? recBitir() : recBasla(true);
   // Dinlenecek / kaydedilecek ölçü. Öğren moduyla ortak: oradan çıkınca kalınan ölçü seçili gelir.
   let seciliOlcu = 0;
   function olcuSec(m){
@@ -2261,7 +2295,8 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   function olcuDegistir(yon){
     if (recording || !notes.length) return;   // kayıt sürerken hedef ölçü değişmesin
     stop(); devamIdx = 0; calDurumu();
-    olcuSec(seciliOlcu + yon); updateStrip(measures[seciliOlcu]); $('recResult').hidden = true;
+    olcuSec(seciliOlcu + yon); updateStrip(measures[seciliOlcu]);
+    if (!sonKayit || !sonKayit.serbest){ dinletKapat(); $('recResult').hidden = true; }   // serbest kayıt ölçüye bağlı değil
   }
   $('olcuGeri').onclick = () => olcuDegistir(-1);
   $('olcuIleri').onclick = () => olcuDegistir(1);
@@ -2433,6 +2468,7 @@ button,label.btn,select,input[type=search]{border-radius:10px;transition:backgro
   let calSon = 0, devamIdx = 0;          // çalmanın biteceği nota (hariç); duraklatılan nota
   function play(from = 0, to = notes.length){
     if (!notes.length || recording) return;
+    $('recResult').querySelector('audio')?.pause();   // öğrencinin kaydıyla üst üste çalmasın
     calSon = to; devamIdx = 0;
     ensureCtx();
     stopSolfej();                        // önceki solfej seslerini temizle
